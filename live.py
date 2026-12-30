@@ -476,7 +476,9 @@ def run(root=Path("."), init=False):
         need = [
             g
             for g in pending
-            if minutes(g["start"], now()) <= 50 or len(g.get("board", {})) < 2
+            if minutes(g["start"], now()) <= 50
+            or len(g.get("board", {})) < 2
+            or (g.get("both_confirmed_utc") and not g.get("model"))
         ]
         if pending:
             feeds = cards(day)
@@ -494,13 +496,14 @@ def run(root=Path("."), init=False):
                 save(c, g)
         if need:
             state = None
-            if any(
+            has_ready = any(
                 g["both_confirmed_utc"] and minutes(g["start"], now()) >= 10
                 for g in need
-            ):
-                try:
-                    state = p.update(day)
-                except Exception:
+            )
+            try:
+                state = p.update(day, root=root)
+            except Exception:
+                if has_ready:
                     errors.add("Private model input missing or behind")
             models = {}
             for g in need:
