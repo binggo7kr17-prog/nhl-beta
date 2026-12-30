@@ -1,376 +1,103 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><link rel="icon" href="data:," /><title>NHL BETA · DeltaLine Lab</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #0b0f14;
-      color: #ebf2fa;
-      font:
-        15px/1.5 system-ui,
-        sans-serif;
-      --green: #52e4b2;
-      --dim: #9baec3;
-      --line: #243141;
-    }
-    main {
-      max-width: 1200px;
-      margin: auto;
-      padding: 0 4% 40px;
-    }
-    header,
-    .flex,
-    nav,
-    .top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    header {
-      padding: 22px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    strong,
-    b,
-    h1,
-    h2,
-    p {
-      margin: 0;
-    }
-    strong {
-      letter-spacing: 1px;
-      font-size: 14px;
-    }
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-    nav {
-      gap: 20px;
-      color: var(--dim);
-      font-size: 13px;
-      font-weight: 600;
-    }
-    nav b,
-    a:hover,
-    .pos,
-    em {
-      color: var(--green);
-    }
-    em {
-      font-style: normal;
-    }
-    button,
-    select,
-    input {
-      min-width: 0;
-      max-width: 100%;
-      background: #151e29;
-      color: inherit;
-      border: 1px solid #304155;
-      border-radius: 9px;
-      padding: 10px;
-      font: 600 13px system-ui;
-      cursor: pointer;
-      color-scheme: dark;
-    }
-    button:hover,
-    .on {
-      color: var(--green);
-      border-color: #357d68;
-      background: #10302a;
-    }
-    .hero {
-      margin: 26px 0;
-      border-radius: 18px;
-      background:
-        radial-gradient(ellipse at right, #113a38, transparent 65%), #111923;
-      padding: 28px;
-      position: relative;
-      overflow: hidden;
-      border: 1px solid var(--line);
-    }
-    .hero:before {
-      content: "";
-      position: absolute;
-      right: -32px;
-      top: -70px;
-      width: 270px;
-      height: 270px;
-      border: 2px solid #4cddac30;
-      border-radius: 50%;
-      background: linear-gradient(
-        90deg,
-        transparent 49%,
-        #4cddac30 50%,
-        transparent 51%
-      );
-    }
-    .hero > * {
-      position: relative;
-    }
-    h1 {
-      font-size: clamp(30px, 5vw, 50px);
-      letter-spacing: -1.8px;
-      line-height: 1.2;
-      margin: 10px 0;
-    }
-    small,
-    .tag,
-    label {
-      font-size: 12px;
-      color: var(--dim);
-    }
-    .tag {
-      font: 700 11px monospace;
-      letter-spacing: 0.9px;
-      color: var(--green);
-      text-transform: uppercase;
-    }
-    .neg {
-      color: #ff8196;
-    }
-    .watch {
-      color: #fac675;
-    }
-    .kpis,
-    .grid {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
-    }
-    .kpis {
-      grid-template-columns: repeat(5, 1fr);
-      margin-bottom: 24px;
-    }
-    .panel,
-    article,
-    dialog {
-      border: 1px solid var(--line);
-      background: #111923;
-      border-radius: 14px;
-      padding: 18px;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    .kpis b {
-      display: block;
-      font: 600 21px monospace;
-      margin-top: 8px;
-    }
-    .tabs,
-    .tools {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin: 18px 0;
-    }
-    .tabs {
-      border-bottom: 1px solid var(--line);
-      padding-bottom: 14px;
-    }
-    .tools > * {
-      flex: 1 1 130px;
-    }
-    .tabs button {
-      flex: auto;
-    }
-    article h2,
-    h2 {
-      font-size: 19px;
-      margin: 10px 0;
-    }
-    .num {
-      font-family: ui-monospace, monospace;
-      font-variant-numeric: tabular-nums;
-    }
-    .split {
-      border-top: 1px solid var(--line);
-      margin-top: 13px;
-      padding-top: 12px;
-    }
-    .empty {
-      text-align: center;
-      padding: 44px 18px;
-      color: var(--dim);
-    }
-    .empty svg {
-      display: block;
-      margin: auto;
-    }
-    #monitor {
-      margin: 26px 0 14px;
-      color: var(--dim);
-      font-size: 13px;
-    }
-    .cta {
-      display: block;
-      text-align: center;
-      color: var(--green);
-    }
-    dialog {
-      width: min(660px, 96vw);
-      color: inherit;
-    }
-    dialog::backdrop {
-      background: #03080ed9;
-    }
-    canvas {
-      width: 100%;
-      margin: 14px auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: right;
-      font: 14px monospace;
-    }
-    td,
-    th {
-      border-bottom: 1px solid var(--line);
-      padding: 13px 5px;
-    }
-    th {
-      color: var(--dim);
-    }
-    td:first-child,
-    th:first-child {
-      text-align: left;
-    }
-    .row {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 4px 12px;
-      margin: 7px 0;
-    }
-    .row span {
-      color: var(--dim);
-    }
-    .logo {
-      display: inline-block;
-      border: 8px solid transparent;
-      border-bottom: 15px solid var(--green);
-      margin: -8px 7px 0 0;
-      vertical-align: 2px;
-    }
-    @media (max-width: 760px) {
-      .kpis {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 7px;
-      }
-      .kpis div:last-child {
-        grid-column: span 2;
-      }
-      .kpis .panel {
-        padding: 12px;
-      }
-      .hero {
-        padding: 18px;
-      }
-      header nav {
-        width: 100%;
-        gap: 6px;
-      }
-      .tabs button {
-        padding: 10px 6px;
-        font-size: 12px;
-      }
-      .grid {
-        grid-template-columns: 1fr;
-      }
-      thead {
-        display: none;
-      }
-      tr {
-        display: block;
-        margin: 10px 0;
-        padding: 10px;
-        background: #111923;
-        border-radius: 10px;
-      }
-      td {
-        display: flex;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      td:before {
-        content: attr(data-title);
-        color: var(--dim);
-      }
-      .tools > * {
-        flex-basis: 42%;
-      }
-    }
-  </style>
-  <main>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>NHL Beta • DeltaLine Lab</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="terminal.css" />
+  </head>
+  <body>
     <header>
-      <strong
-        ><i class="logo"></i>DELTALINE LAB <em>· NHL BETA</em> (FREE
-        BONUS)</strong
-      >
-      <nav>
-        <a href="https://deltalinelab.com">NBA</a
-        ><a href="https://deltalinelab.com/mlb">MLB</a><b>NHL BETA</b
-        ><button id="odds">US / DEC</button>
-      </nav>
+      <div class="wrap bar">
+        <a class="brand" href="https://deltalinelab.com"
+          ><svg viewBox="0 0 40 34" width="34" aria-hidden="true">
+            <path fill="#65e1ff" d="M0 33 19 1l8 14h-7l-1-3L7 33Z" />
+            <path fill="#38d6aa" d="M11 33 21 17h7l-6 10h8l-5-9h7l8 15Z" /></svg
+          >DELTALINE<span>LAB</span></a
+        >
+        <nav>
+          <a href="https://deltalinelab.com">NBA</a
+          ><a href="https://deltalinelab.com/mlb">MLB</a
+          ><strong>NHL <sup>BETA</sup></strong>
+        </nav>
+        <button id="odds" aria-label="Switch US and decimal odds">
+          <span>US</span><span>DEC</span>
+        </button>
+      </div>
     </header>
-    <div class="hero">
-      <div class="tag" id="day"></div>
-      <h1>NHL Market Board</h1>
-      <small
-        >BETA · Free Bonus · Separate from NBA Ledger · Timestamped
-        Pre-Game</small
+    <main class="wrap">
+      <div class="title bar">
+        <h1>NHL Dashboard</h1>
+        <span class="badge">Free Bonus</span
+        ><button id="health" aria-label="View sync diagnostics">
+          <i></i><span id="sync">Sync status</span>
+        </button>
+      </div>
+      <section id="kpi"></section>
+      <div class="workspace">
+        <div class="primary">
+          <div class="tabs">
+            <button class="on">Official Picks</button
+            ><button>Market Board</button><button>Settled Ledger</button>
+          </div>
+          <div class="tools">
+            <div id="step">
+              <button aria-label="Previous date">‹</button
+              ><button aria-label="Today" id="date"></button
+              ><button aria-label="Next date">›</button>
+            </div>
+            <div id="filters"></div>
+          </div>
+          <div id="view" aria-live="polite"></div>
+        </div>
+        <aside>
+          <details id="scores" open>
+            <summary>Strategy Scorecard</summary>
+            <div id="score"></div>
+          </details>
+          <section class="exports">
+            <h2>Share Results</h2>
+            <small id="summary"></small>
+            <div class="actions">
+              <button id="share">↓ Share PNG</button
+              ><button id="reddit">Copy Reddit</button>
+            </div>
+          </section>
+          <section class="notes">
+            <h2>Publication rules</h2>
+            <p>Both starters confirmed</p>
+            <p>Fresh two-way Pinnacle quote</p>
+            <p>10–40 min before puck drop</p>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        Timestamped pre-game · Flat 1U per signal · WATCH included · Separate
+        from NBA ledger
+      </footer>
+      <a class="cta" href="https://deltalinelab.com"
+        >NHL board is free during Beta. Main NBA Market Board &amp; Player Props
+        <b>→ deltalinelab.com</b></a
       >
-    </div>
-    <section class="kpis" id="kpi"></section>
-    <div class="tabs">
-      <button class="on">Official Picks</button><button>Market Board</button
-      ><button>Settled Ledger</button>
-    </div>
-    <div class="tools">
-      <input type="date" id="date" aria-label="Game date" /><select
-        id="strategy"
-        aria-label="Strategy"
-      >
-        <option value="">All strategies</option>
-        <option>FG_PL Steam</option>
-        <option>P1_ML Non-B2B</option>
-        <option>P1_ML Steam</option></select
-      ><select id="market" aria-label="Market">
-        <option value="">All markets</option>
-        <option>FG_PL</option>
-        <option>P1_ML</option></select
-      ><select id="sort" aria-label="Order">
-        <option>Time</option>
-        <option>Edge</option></select
-      ><button hidden id="share">Share Results</button>
-    </div>
-    <section id="view"></section>
-    <aside id="monitor" class="panel"></aside>
-    <a class="panel cta" href="https://deltalinelab.com"
-      >NHL board is free during Beta. Main NBA Market Board &amp; Player Props →
-      deltalinelab.com</a
-    >
-  </main>
-  <dialog id="modal">
-    <div class="flex">
-      <b>Share Results</b><button id="close">Close</button>
-    </div>
-    <canvas id="canvas"></canvas>
-    <div class="flex">
-      <button id="png">Download PNG</button
-      ><button id="copy">Copy for Reddit</button>
-    </div>
-  </dialog>
-  <script src="board.js"></script>
+    </main>
+    <dialog id="modal">
+      <div class="bar">
+        <b>Share Results</b><button id="close">Close</button>
+      </div>
+      <canvas id="canvas"></canvas>
+      <div class="actions">
+        <button id="png">Download PNG</button
+        ><button id="copy">Copy Reddit</button>
+      </div>
+    </dialog>
+    <dialog id="diag">
+      <div class="bar">
+        <b>Feed diagnostics</b><button id="dismiss">Close</button>
+      </div>
+      <div id="monitor"></div>
+    </dialog>
+    <script src="board.js"></script>
+  </body>
 </html>
