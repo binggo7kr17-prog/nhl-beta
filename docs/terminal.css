@@ -1,9 +1,9 @@
 :root {
   --bg: #060911;
-  --panel: #0c1220;
-  --panel-2: #11192c;
+  --panel: #0c1322;
+  --panel-2: #151B2B;
   --chip-bg: #090f1d;
-  --border: rgba(148, 163, 184, 0.13);
+  --border: #293041;
   --border-hi: rgba(148, 163, 184, 0.28);
   --text: #f8fafc;
   --text-2: #cbd5e1;
@@ -13,7 +13,7 @@
   --red: #fb7185;
   --blue: #38bdf8;
   --amber: #f59e0b;
-  --cyan: #22d3ee;
+  --cyan: #22D3EE;
   --ice-hi: #67e8f9;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
@@ -34,14 +34,12 @@ html {
 body {
   overflow-x: clip;
   margin: 0;
-  padding: 22px 16px 48px;
-  background:
-    radial-gradient(ellipse 68% 36% at 10% 0%, rgba(56, 189, 248, 0.09), transparent 62%),
-    radial-gradient(ellipse 52% 28% at 90% 4%, rgba(52, 211, 153, 0.06), transparent 56%),
-    var(--bg);
+  padding: 0 16px 48px;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
   -webkit-font-smoothing: antialiased;
   line-height: 1.45;
 }
@@ -85,14 +83,8 @@ button:disabled {
 }
 
 .wrap {
-  max-width: 1040px;
+  max-width: 1360px;
   margin: 0 auto;
-}
-
-@media (min-width: 1280px) {
-  .wrap {
-    max-width: 1360px;
-  }
 }
 
 /* Header — 1:1 Identical to NBA Dashboard */
@@ -101,8 +93,14 @@ button:disabled {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 8px;
+  min-height: 64px;
+  padding: 10px 0;
+  margin-bottom: 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 0 0 100vmax var(--panel);
+  clip-path: inset(0 -100vmax);
 }
 
 .header h1 {
@@ -132,6 +130,7 @@ button:disabled {
 }
 
 .hdr-actions {
+  min-height: 38px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -153,8 +152,8 @@ button:disabled {
   gap: 3px;
   padding: 3px;
   border-radius: 10px;
-  background: #090f1d;
-  border: 1px solid rgba(148, 163, 184, 0.20);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
   flex-shrink: 0;
   max-width: 100%;
 }
@@ -288,7 +287,7 @@ button:disabled {
   align-items: center;
   padding: 2px;
   border-radius: 10px;
-  background: var(--chip-bg);
+  background: var(--panel-2);
   border: 1px solid var(--border);
   height: 38px;
   min-height: 38px;
@@ -297,7 +296,7 @@ button:disabled {
 .pref-seg .seg-opt {
   font-size: 11.5px;
   font-weight: 800;
-  padding: 5px 8px;
+  padding: 5px 9px;
   border-radius: 7px;
   letter-spacing: 0.03em;
   color: var(--muted);
@@ -308,6 +307,17 @@ button:disabled {
 #odds.dec .seg-opt:last-child {
   background: rgba(34, 211, 238, 0.18);
   color: var(--ice-hi);
+}
+
+.header .status-trigger {
+  /* Reserve the MLB timestamp width so relative time never shifts the odds control. */
+  min-width: 158.71px;
+  justify-content: flex-end;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  border: 0;
+  background: transparent;
 }
 
 .status-dot {
@@ -335,8 +345,8 @@ button:disabled {
   padding: 11px 16px;
   margin-bottom: 16px;
   border-radius: 13px;
-  background: linear-gradient(90deg, rgba(16, 28, 52, 0.94), rgba(12, 20, 38, 0.96));
-  border: 1px solid rgba(34, 211, 238, 0.32);
+  background: var(--panel);
+  border: 1px solid var(--border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 22px rgba(0, 0, 0, 0.24);
 }
 
@@ -480,7 +490,7 @@ button:disabled {
 .kpi {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(17, 25, 44, 0.92), rgba(12, 18, 32, 0.98));
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 14px 16px 13px;
@@ -553,7 +563,7 @@ button:disabled {
 
 /* Section Container — 1:1 NBA (.sec) */
 .sec {
-  background: linear-gradient(180deg, rgba(15, 22, 39, 0.92), rgba(12, 18, 32, 0.98));
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 18px;
@@ -888,41 +898,45 @@ button:disabled {
   border-top: 1px solid var(--border);
 }
 
-/* Market Board Table / Rows inside .sec */
+/* Shared tracks keep the board headings aligned with every game. */
+.match-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
 .cols,
 .match-row {
   display: grid;
-  grid-template-columns: 78px minmax(230px, 1.8fr) minmax(112px, 0.95fr) minmax(112px, 0.95fr) minmax(126px, 0.9fr);
+  grid-template-columns: 84px minmax(216px, 1.9fr) repeat(2, minmax(100px, 1fr)) minmax(126px, 0.9fr);
   align-items: center;
   gap: 10px;
-  padding: 9px 8px;
   min-width: 0;
 }
 
 .cols {
-  border-bottom: 1px solid var(--border);
-  font-size: 10.5px;
+  padding: 0 13px 10px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
 .match-row {
-  border-bottom: 1px solid var(--border);
+  padding: 14px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
   font-size: 12.5px;
 }
 
-.match-row:last-child {
-  border-bottom: 0;
-}
-
 .match-row:hover {
-  background: rgba(148, 163, 184, 0.04);
+  border-color: var(--border-hi);
 }
 
 .match-row.has-pick {
-  background: rgba(16, 185, 129, 0.05);
+  box-shadow: inset 3px 0 var(--cyan);
 }
 
 .time-cell {
@@ -981,9 +995,7 @@ button:disabled {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   flex: 1;
 }
 
@@ -1034,6 +1046,7 @@ button:disabled {
 }
 
 .quote-line {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1091,31 +1104,48 @@ button:disabled {
   white-space: nowrap;
 }
 
-.model-extras {
-  grid-column: 1 / -1;
-  padding-top: 8px;
-  border-top: 1px dashed rgba(148, 163, 184, 0.16);
+/* Keep each price centered on its team when goalie names wrap. */
+@media (min-width: 781px) {
+  @supports (grid-template-rows: subgrid) {
+    .match-row > :is(.time-cell, .teams-col, .prices-col, .state-col) {
+      grid-row: 1 / 3;
+    }
+
+    .match-row > :is(.teams-col, .prices-col) {
+      display: grid;
+      grid-template-rows: subgrid;
+      align-self: stretch;
+      align-items: center;
+    }
+  }
 }
 
-.eval-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+.model-extras {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .eval-tbl {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  background: var(--chip-bg);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  overflow: hidden;
+  font-size: 12px;
+}
+
+/* Stable column positions across games, including longer status pills. */
+.eval-tbl th:first-child {
+  width: 19%;
+}
+
+.eval-tbl th:last-child {
+  width: 21%;
 }
 
 .eval-tbl th,
 .eval-tbl td {
-  padding: 6px 9px;
+  padding: 6px 4px;
   border-bottom: 1px solid var(--border);
   text-align: right;
   white-space: nowrap;
@@ -1130,18 +1160,25 @@ button:disabled {
 }
 
 .eval-tbl th:first-child,
-.eval-tbl td:first-child,
-.eval-tbl th:nth-child(2),
-.eval-tbl td:nth-child(2) {
+.eval-tbl td:first-child {
+  padding-left: 0;
   text-align: left;
+}
+
+.eval-tbl th:last-child,
+.eval-tbl td:last-child {
+  padding-right: 0;
 }
 
 .eval-tbl tbody tr:last-child td {
   border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .eval-mkt {
-  font-weight: 700;
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -1770,6 +1807,18 @@ canvas {
   }
 }
 
+@media (max-width: 940px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hdr-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 @media (max-width: 780px) {
   .pro-card {
     flex-direction: column;
@@ -1801,7 +1850,7 @@ canvas {
   .match-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 10px;
-    padding: 11px 4px;
+    padding: 12px 10px;
   }
 
   .time-cell {
@@ -1828,20 +1877,72 @@ canvas {
     border-top: 1px solid var(--border);
   }
 
+  .quote-line {
+    padding-inline: 5px;
+    gap: 4px;
+    font-size: 11px;
+  }
+
   .mobile-mkt,
   .mobile-abbr {
     display: inline;
   }
 }
 
+@media (max-width: 719px) {
+  .eval-tbl,
+  .eval-tbl tbody {
+    display: block;
+  }
+
+  .eval-tbl thead {
+    display: none;
+  }
+
+  .eval-tbl tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+  }
+
+  .eval-tbl tr + tr {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .eval-tbl td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .eval-tbl .eval-sel {
+    grid-column: 1 / 3;
+  }
+
+  .eval-tbl td:last-child {
+    grid-area: 1 / 3 / 2 / 5;
+    text-align: right;
+  }
+
+  .eval-tbl td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+  }
+}
+
 @media (max-width: 640px) {
   body {
-    padding: 14px 12px 38px;
+    padding: 0 12px 38px;
   }
 
   .header {
-    gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
 
   .header h1 {
@@ -1849,10 +1950,14 @@ canvas {
   }
 
   .hdr-brand-row {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 6px 8px;
   }
 
   .sport-switch {
+    width: 100%;
     padding: 2px;
     border-radius: 9px;
     overflow-x: auto;
@@ -1864,7 +1969,9 @@ canvas {
   }
 
   .sport-tab {
-    padding: 4px 7px;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 4px 3px;
     font-size: 11px;
     gap: 4px;
   }
@@ -1874,10 +1981,9 @@ canvas {
     padding: 1px 5px;
   }
 
-  .hdr-actions {
-    width: 100%;
-    justify-content: flex-start;
-    gap: 6px;
+  .header .status-trigger {
+    min-width: 0;
+    font-size: 11px;
   }
 
   .office-btn,
@@ -1895,7 +2001,7 @@ canvas {
   }
 
   .pref-seg .seg-opt {
-    padding: 4px 7px;
+    padding: 4px 8px;
     font-size: 11px;
   }
 
@@ -1937,6 +2043,12 @@ canvas {
   .legal-disc {
     font-size: 11px;
     line-height: 1.58;
+  }
+}
+
+@media (max-width: 440px) {
+  .eval-tbl td[data-label] {
+    grid-column: span 2;
   }
 }
 
