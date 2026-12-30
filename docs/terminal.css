@@ -1249,10 +1249,39 @@ button:disabled {
   list-style: none;
   cursor: pointer;
   margin-bottom: 0;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.rail-summary h2 {
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 .rail-summary::-webkit-details-marker {
   display: none;
+}
+
+.rail-summary-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rail-summary-r::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.8px solid var(--muted);
+  border-bottom: 1.8px solid var(--muted);
+  transform: rotate(45deg) translateY(-1px);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+  flex-shrink: 0;
+}
+
+details[open] .rail-summary-r::after {
+  transform: rotate(-135deg) translateY(-1px);
+  border-color: var(--ice-hi);
 }
 
 details[open] .rail-summary {
@@ -1477,6 +1506,17 @@ table.data-table {
     font-weight: 600;
     color: var(--muted);
   }
+
+  .data-table td[colspan] {
+    display: block;
+    justify-content: center;
+    text-align: center;
+    padding: 16px 8px;
+  }
+
+  .data-table td[colspan]::before {
+    display: none;
+  }
 }
 
 /* Pro Card & Centered Dark Footer — 1:1 NBA */
@@ -1595,12 +1635,17 @@ table.data-table {
   color: #94a3b8;
 }
 
+.foot-diag-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
 .foot-dot-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-left: 6px;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--chip-bg);
@@ -2010,6 +2055,20 @@ canvas {
     margin-bottom: 10px;
   }
 
+  .sb-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .sb-sep {
+    display: none;
+  }
+
+  .status-strip-r {
+    white-space: normal;
+  }
+
   .trust-strip {
     font-size: 11px;
     gap: 6px 10px;
@@ -2018,6 +2077,10 @@ canvas {
 
   .kpi-grid {
     margin-bottom: 10px;
+  }
+
+  .kpi .v {
+    font-size: clamp(19px, 5.4vw, 24px);
   }
 
   .tabs {

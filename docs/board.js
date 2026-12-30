@@ -464,8 +464,8 @@ function renderBoard(gamesList) {
   );
 }
 
-function renderTable(id, title, groups, items, get) {
-  const cols = [title, "W-L-P", "ROI", "Units", "Avg CLV"];
+function renderTable(id, title, groups, items, get, col1Label = title) {
+  const cols = [col1Label, "W-L-P", "ROI", "Units", "Avg CLV"];
   const bodyRows = groups.length
     ? groups
         .map((k) => {
@@ -819,6 +819,7 @@ function render() {
       NAMES,
       done,
       (x) => x.strategy,
+      "Strategy",
     );
     html += renderTable(
       "tbl-monthly",
@@ -826,6 +827,7 @@ function render() {
       months,
       done,
       (x) => x.day.slice(0, 7),
+      "Month",
     );
   }
 
@@ -1105,7 +1107,7 @@ $("step").lastElementChild.onclick = () => {
   if (i >= 0 && i < days.length - 1) move(days[i + 1]);
 };
 
-$("scores").open = window.innerWidth > 780;
+$("scores").open = true;
 
 document.querySelectorAll(".tabs button").forEach((b, i, all) => {
   b.onclick = () => {

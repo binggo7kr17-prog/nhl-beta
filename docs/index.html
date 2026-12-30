@@ -12,7 +12,7 @@
 <meta name="description" content="DeltaLine Lab NHL Beta analytics with timestamped Pinnacle pre-game signals, goalie confirmation gates, and public CLV ledger." />
 <title>DeltaLine Lab | NHL Beta Analytics &amp; Market Board</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22none%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230B0F19%22%2F%3E%3Cdefs%3E%3Cmask%20id%3D%22dl-flask-cut-ico%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M16.8%2056.4%20L30.6%2037.2%20L36.8%2042.8%20L54.6%2019.2%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2210.2%22%20stroke-linecap%3D%22square%22%20stroke-linejoin%3D%22miter%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Cg%20mask%3D%22url%28%23dl-flask-cut-ico%29%22%3E%3Cline%20x1%3D%2221.2%22%20y1%3D%228.4%22%20x2%3D%2242.8%22%20y2%3D%228.4%22%20stroke%3D%22%23F7FAFF%22%20stroke-width%3D%225.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M25.6%209.5%20V20.5%20L7.4%2051.6%20A2.4%202.4%200%200%200%209.5%2055.2%20H54.5%20A2.4%202.4%200%200%200%2056.6%2051.6%20L38.4%2020.5%20V9.5%22%20fill%3D%22none%22%20stroke%3D%22%23F7FAFF%22%20stroke-width%3D%225.2%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M16.8%2056.4%20L30.6%2037.2%20L36.8%2042.8%20L54.6%2019.2%22%20fill%3D%22none%22%20stroke%3D%22%2312C993%22%20stroke-width%3D%225.2%22%20stroke-linecap%3D%22butt%22%20stroke-linejoin%3D%22miter%22%2F%3E%3C%2Fsvg%3E" />
-<link rel="stylesheet" href="terminal.css?v=8c2022db" />
+<link rel="stylesheet" href="terminal.css?v=65f1b926" />
 </head>
 <body>
 <div class="dash-shell">
@@ -81,7 +81,7 @@
         <details id="scores" class="sec rail-sec" open>
           <summary class="sec-head rail-summary">
             <h2>Strategy Scorecard</h2>
-            <span class="st-pill pill-ice">3 Models</span>
+            <span class="rail-summary-r"><span class="st-pill pill-ice">3 Models</span></span>
           </summary>
           <div id="score" class="score-body"></div>
         </details>
@@ -132,6 +132,8 @@
   <footer class="dash-foot">
     <div>
       Last updated <span id="footSyncTs">—</span> · All picks logged with UTC timestamps before puck drop · Official results are posted after score verification and may be delayed.
+    </div>
+    <div class="foot-diag-row">
       <button type="button" id="footDiag" class="foot-dot-btn" aria-label="System status details" title="Feed diagnostics">
         <span class="status-dot" aria-hidden="true"></span>
         <span>Diagnostics</span>
@@ -184,6 +186,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="board.js?v=e867f4a4"></script>
+<script src="board.js?v=01a846f9"></script>
 </body>
 </html>
