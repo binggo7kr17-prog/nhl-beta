@@ -59,8 +59,6 @@ const stamp = (t) =>
   when(t, { month: "short", day: "numeric", year: "numeric" }) +
   " · " +
   clock(t);
-const shortStamp = (t) =>
-  when(t, { month: "short", day: "numeric" }) + " · " + clock(t);
 
 function stats(xs) {
   const valid = xs.filter((x) => x.status !== "VOID" && x.status !== "OPEN");
@@ -69,12 +67,15 @@ function stats(xs) {
   const l = count("LOST");
   const p = count("PUSH");
   const graded = w + l + p;
+  const decided = w + l;
   const u = valid.reduce((a, x) => a + (Number(x.units) || 0), 0);
   const c = valid.filter((x) => x.clv != null);
   const roiVal = graded ? (100 * u) / graded : null;
   const clvVal = c.length ? c.reduce((a, x) => a + x.clv, 0) / c.length : null;
+  const wrTxt = decided ? ((100 * w) / decided).toFixed(1) + "%" : "—";
   return {
     wlp: w + "-" + l + "-" + p,
+    winRate: wrTxt,
     roi: num(roiVal, "%"),
     units: num(u, "U"),
     clv: num(clvVal, " pp"),
@@ -180,7 +181,7 @@ function pickCard(x) {
     "</b></div>" +
     '<div class="metric-box"><span>' +
     (x.status === "OPEN" ? "Status" : "Units / CLV") +
-    "</span><b class=\"" +
+    '</span><b class="' +
     (x.status === "OPEN" ? "ice" : color(x.units)) +
     '">' +
     (x.status === "OPEN"
@@ -261,14 +262,10 @@ function renderBoard(gamesList) {
   const quotedCnt = sorted.filter((g) => g.board && Object.keys(g.board).length).length;
 
   return (
-    '<section class="board-panel" aria-label="Today NHL Market Board">' +
-    '<div class="board-head">' +
-    '<h2>Market Board <span class="pill pill-ice">' +
-    filtered.length +
-    " / " +
-    sorted.length +
-    " GAMES</span></h2>" +
-    '<span class="board-head-meta">Pinnacle · ' +
+    '<section class="sec" aria-label="Today NHL Market Board">' +
+    '<div class="sec-head">' +
+    "<h2>Market Board</h2>" +
+    "<span>Pinnacle · " +
     dateText(D.day) +
     " · " +
     confirmedCnt +
@@ -318,7 +315,7 @@ function renderBoard(gamesList) {
             if (!fairRows && q?.prob == null) return "";
             return (
               '<div class="extra-box"><strong>' +
-              (k === "FG_PL" ? "FG PL ±1.5 MODEL" : "P1 ML ±0.5 MODEL") +
+              (k === "FG_PL" ? "FG PL ±1.5 Model" : "P1 ML ±0.5 Model") +
               "</strong>" +
               fairRows +
               (q?.prob != null
@@ -366,7 +363,7 @@ function renderBoard(gamesList) {
         );
       })
       .join("") ||
-      '<div style="padding:18px 15px;color:var(--muted);font-size:12.5px">No games match the current filter.</div>') +
+      '<div style="padding:18px 8px;color:var(--muted);font-size:12.5px">No games match the current filter.</div>') +
     "</section>"
   );
 }
@@ -409,13 +406,13 @@ function renderTable(id, title, groups, items, get) {
     : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No settled records yet.</td></tr>';
 
   return (
-    '<section class="ledger-panel">' +
-    '<div class="ledger-head"><h2 id="' +
+    '<section class="sec">' +
+    '<div class="sec-head"><h2 id="' +
     id +
     '">' +
     esc(title) +
     "</h2></div>" +
-    '<div class="table-wrapper" tabindex="0" role="region" aria-labelledby="' +
+    '<div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="' +
     id +
     '">' +
     '<table class="data-table">' +
@@ -465,14 +462,26 @@ function render() {
   const overall = stats(done);
   const confirmedGames = D.games.filter((g) => g.both_confirmed_utc).length;
 
-  // Header status dot & diagnostics modal (never leak internal debug strings to main page)
-  $("sync").textContent = S.updated ? shortStamp(S.updated) : "Sync pending";
+  // Compact header status trigger & footer timestamp
+  $("sync").textContent = S.updated ? clock(S.updated) : "Sync";
+  $("footSyncTs").textContent = S.updated ? stamp(S.updated) : "Pending";
   const isWarn = S.error && S.error !== "OK";
   $("health").classList.toggle("warn", Boolean(isWarn));
   $("footDiag").classList.toggle("warn", Boolean(isWarn));
 
-  $("slateMeta").textContent =
-    dateText(D.day) + " · " + D.games.length + " NHL Games";
+  // Top 1-line Slate Summary Banner (1:1 NBA structure)
+  $("slateInfo").innerHTML =
+    '<span class="sb-date">Today\'s Slate (' +
+    esc(dateText(D.day)) +
+    ")</span>" +
+    '<span class="sb-sep">·</span>' +
+    '<span class="sb-counts"><b>' +
+    D.games.length +
+    "</b> games scheduled · <b>" +
+    confirmedGames +
+    "/" +
+    D.games.length +
+    "</b> goalies confirmed · Picks publish pre-puck.</span>";
 
   $("monitor").innerHTML =
     row("Last Sync (ET)", S.updated ? stamp(S.updated) : "Pending") +
@@ -485,64 +494,59 @@ function render() {
 
   $("odds").classList.toggle("dec", dec);
 
-  // KPI Strip
+  // 4-Column KPI Strip (1:1 NBA Dashboard)
   const kpis = [
     {
-      lbl: "Today's Games",
-      val: String(D.games.length),
-      sub: confirmedGames + "/" + D.games.length + " Goalies Confirmed",
+      lbl: "Record",
+      val: overall.wlp,
+      sub: overall.graded + " Settled · Win Rate " + overall.winRate,
       cls: "",
       cardCls: "",
     },
     {
       lbl: "Official Picks",
       val: String(todayPicks.length),
-      sub: todayPicks.length ? "Published pre-puck" : "Waiting on gates",
+      sub: todayPicks.length
+        ? dateText(D.day) + " · Published Pre-Puck"
+        : "Waiting on Goalie & Line Gates",
       cls: "ice",
-      cardCls: "",
-    },
-    {
-      lbl: "Record · W-L-P",
-      val: overall.wlp,
-      sub: overall.graded + " Graded · Flat 1U",
-      cls: "",
       cardCls: "",
     },
     {
       lbl: "ROI / Net Units",
       val: overall.roi + " / " + overall.units,
-      sub: "All Strategies · Pre-Game",
+      sub: "Flat 1U Stakes · All Strategies",
       cls: color(overall.unitsVal),
       cardCls:
-        overall.unitsVal > 0 ? "is-pos" : overall.unitsVal < 0 ? "is-neg" : "",
+        overall.unitsVal > 0 ? "kpi-pos" : overall.unitsVal < 0 ? "kpi-neg" : "",
     },
     {
-      lbl: "Avg CLV",
+      lbl: "Average CLV",
       val: overall.clv,
-      sub: "vs Pinnacle Close",
+      sub: "vs Pinnacle Closing Lines",
       cls: color(overall.clvVal),
       cardCls:
-        overall.clvVal > 0 ? "is-pos" : overall.clvVal < 0 ? "is-neg" : "",
+        overall.clvVal > 0 ? "kpi-pos" : overall.clvVal < 0 ? "kpi-neg" : "",
     },
   ];
 
   $("kpi").innerHTML = kpis
     .map(
       (k) =>
-        '<div class="kpi-card ' +
+        '<div class="kpi ' +
         k.cardCls +
         '">' +
-        '<span class="k-lbl">' +
+        '<div class="l">' +
         k.lbl +
-        "</span>" +
-        '<b class="' +
+        "</div>" +
+        '<div class="v"><b class="' +
         k.cls +
         '">' +
         esc(k.val) +
-        "</b>" +
-        '<span class="k-sub">' +
+        "</b></div>" +
+        '<div class="s">' +
         esc(k.sub) +
-        "</span>" +
+        "</div>" +
         "</div>",
     )
     .join("");
@@ -653,14 +657,14 @@ function render() {
   } else if (tab === 0) {
     if (picks.length) {
       html +=
-        '<div class="sec-label-row"><h2>Official Picks · ' +
+        '<section class="sec"><div class="sec-head"><h2>Official Picks · ' +
         picks.length +
         "</h2><span>" +
         dateText(day) +
         " · Timestamped Pre-Game</span></div>" +
         '<div class="picks-grid">' +
         picks.map(pickCard).join("") +
-        "</div>";
+        "</div></section>";
     } else {
       const msg = base.length
         ? "No plays match the active filters."
@@ -683,17 +687,16 @@ function render() {
       html += renderBoard(D.games);
     }
   } else {
-    // Settled Ledger tab
     if (picks.length) {
       html +=
-        '<div class="sec-label-row"><h2>Settled Plays · ' +
+        '<section class="sec"><div class="sec-head"><h2>Settled Plays · ' +
         picks.length +
         "</h2><span>" +
         dateText(day) +
         "</span></div>" +
         '<div class="picks-grid">' +
         picks.map(pickCard).join("") +
-        "</div>";
+        "</div></section>";
     } else {
       html +=
         '<div class="status-strip">' +
@@ -805,7 +808,6 @@ function openShare(targetDay, xs) {
   canvas.width = W;
   canvas.height = H;
 
-  // Background gradient matching DeltaLine Lab
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, "#0b1324");
   bg.addColorStop(0.55, "#070c16");
@@ -813,7 +815,6 @@ function openShare(targetDay, xs) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle top ice-cyan accent bar
   const bar = ctx.createLinearGradient(0, 0, W, 0);
   bar.addColorStop(0, "#22d3ee");
   bar.addColorStop(0.6, "#10b981");
@@ -821,7 +822,6 @@ function openShare(targetDay, xs) {
   ctx.fillStyle = bar;
   ctx.fillRect(0, 0, W, 5);
 
-  // Header brand
   ctx.fillStyle = "#f8fafc";
   ctx.font = "800 28px Inter, -apple-system, sans-serif";
   ctx.fillText("DELTALINE", 44, 62);
@@ -830,34 +830,31 @@ function openShare(targetDay, xs) {
   ctx.font = "800 22px Inter, -apple-system, sans-serif";
   ctx.fillText("LAB", 44 + dlW + 10, 62);
 
-  // Right pill: NHL BETA
-  drawRoundedRect(ctx, W - 210, 34, 166, 36, 8);
+  drawRoundedRect(ctx, W - 210, 34, 166, 36, 999);
   ctx.fillStyle = "rgba(34, 211, 238, 0.14)";
   ctx.fill();
   ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = "#67e8f9";
-  ctx.font = "700 15px 'JetBrains Mono', monospace";
-  ctx.fillText("NHL BETA · RECAP", W - 196, 57);
+  ctx.font = "800 14px Inter, -apple-system, sans-serif";
+  ctx.fillText("NHL BETA · RECAP", W - 191, 57);
 
-  // Date subtitle
   ctx.fillStyle = "#8b9bb4";
-  ctx.font = "600 16px 'JetBrains Mono', monospace";
+  ctx.font = "700 15px Inter, -apple-system, sans-serif";
   ctx.fillText(dateText(targetDay) + " · PINNACLE PRE-GAME LEDGER", 44, 96);
 
-  // 4 KPI Boxes
   const boxW = (W - 88 - 36) / 4;
   const kpiData = [
     ["RECORD", st.wlp, "#f8fafc"],
     ["NET UNITS", st.units, st.unitsVal > 0 ? "#34d399" : st.unitsVal < 0 ? "#fb7185" : "#cbd5e1"],
     ["ROI", st.roi, st.roiVal > 0 ? "#34d399" : st.roiVal < 0 ? "#fb7185" : "#cbd5e1"],
-    ["AVG CLV", st.clv, st.clvVal > 0 ? "#34d399" : st.clvVal < 0 ? "#fb7185" : "#cbd5e1"],
+    ["AVERAGE CLV", st.clv, st.clvVal > 0 ? "#34d399" : st.clvVal < 0 ? "#fb7185" : "#cbd5e1"],
   ];
 
   kpiData.forEach(([lbl, val, col], i) => {
     const bx = 44 + i * (boxW + 12);
-    drawRoundedRect(ctx, bx, 120, boxW, 86, 10);
+    drawRoundedRect(ctx, bx, 120, boxW, 86, 14);
     ctx.fillStyle = "#0c1426";
     ctx.fill();
     ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
@@ -865,39 +862,35 @@ function openShare(targetDay, xs) {
     ctx.stroke();
 
     ctx.fillStyle = "#8b9bb4";
-    ctx.font = "700 13px 'JetBrains Mono', monospace";
+    ctx.font = "700 12px Inter, -apple-system, sans-serif";
     ctx.fillText(lbl, bx + 16, 148);
     ctx.fillStyle = col;
-    ctx.font = "800 28px 'JetBrains Mono', monospace";
+    ctx.font = "800 28px Inter, -apple-system, sans-serif";
     ctx.fillText(val, bx + 16, 188);
   });
 
-  // Divider
   ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
   ctx.beginPath();
   ctx.moveTo(44, 232);
   ctx.lineTo(W - 44, 232);
   ctx.stroke();
 
-  // Result Rows
   xs.forEach((x, idx) => {
     const y = 250 + idx * rowH;
     const isWin = x.status === "WON";
     const isLoss = x.status === "LOST";
     const accent = isWin ? "#34d399" : isLoss ? "#fb7185" : "#94a3b8";
 
-    drawRoundedRect(ctx, 44, y, W - 88, 60, 8);
+    drawRoundedRect(ctx, 44, y, W - 88, 60, 10);
     ctx.fillStyle = "#0c1220";
     ctx.fill();
     ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
     ctx.stroke();
 
-    // Left accent bar
     ctx.fillStyle = accent;
     ctx.fillRect(44, y, 4, 60);
 
-    // Status pill
-    drawRoundedRect(ctx, 60, y + 16, 68, 28, 5);
+    drawRoundedRect(ctx, 60, y + 16, 68, 28, 999);
     ctx.fillStyle = isWin
       ? "rgba(16, 185, 129, 0.2)"
       : isLoss
@@ -905,31 +898,28 @@ function openShare(targetDay, xs) {
         : "rgba(148, 163, 184, 0.16)";
     ctx.fill();
     ctx.fillStyle = accent;
-    ctx.font = "800 13px 'JetBrains Mono', monospace";
-    ctx.fillText(x.status, 72, y + 35);
+    ctx.font = "800 12px Inter, -apple-system, sans-serif";
+    ctx.fillText(x.status, 75, y + 34);
 
-    // Matchup & Pick
     ctx.fillStyle = "#f8fafc";
-    ctx.font = "700 18px Inter, -apple-system, sans-serif";
-    ctx.fillText(label(x) + "  ·  " + pair(x), 144, y + 31);
+    ctx.font = "800 18px Inter, -apple-system, sans-serif";
+    ctx.fillText(label(x) + "  ·  " + pair(x), 144, y + 30);
     ctx.fillStyle = "#8b9bb4";
-    ctx.font = "600 13px 'JetBrains Mono', monospace";
-    ctx.fillText(x.strategy + " · CLV " + num(x.clv, " pp"), 144, y + 50);
+    ctx.font = "600 13px Inter, -apple-system, sans-serif";
+    ctx.fillText(x.strategy + " · CLV " + num(x.clv, " pp"), 144, y + 49);
 
-    // Right price & units
     ctx.textAlign = "right";
     ctx.fillStyle = "#67e8f9";
-    ctx.font = "700 18px 'JetBrains Mono', monospace";
+    ctx.font = "800 18px Inter, -apple-system, sans-serif";
     ctx.fillText(fmt(x.price), W - 160, y + 36);
     ctx.fillStyle = accent;
-    ctx.font = "800 19px 'JetBrains Mono', monospace";
+    ctx.font = "800 19px Inter, -apple-system, sans-serif";
     ctx.fillText(num(x.units, "U"), W - 62, y + 36);
     ctx.textAlign = "left";
   });
 
-  // Footer watermark
   ctx.fillStyle = "#64748b";
-  ctx.font = "600 14px 'JetBrains Mono', monospace";
+  ctx.font = "700 13px Inter, -apple-system, sans-serif";
   ctx.fillText(
     "DELTALINELAB.COM  ·  TIMESTAMPED PRE-GAME  ·  FLAT 1U  ·  NOT A SPORTSBOOK",
     44,
@@ -973,7 +963,6 @@ $("health").onclick = openDiag;
 $("footDiag").onclick = openDiag;
 $("dismiss").onclick = () => $("diag").close();
 
-// Fallback light-dismiss for Safari (browsers without <dialog closedby="any">)
 if (!("closedBy" in HTMLDialogElement.prototype)) {
   const outside = (e, dlg) => {
     const r = dlg.getBoundingClientRect();
@@ -1012,7 +1001,7 @@ $("step").lastElementChild.onclick = () => {
   if (i >= 0 && i < days.length - 1) move(days[i + 1]);
 };
 
-$("scores").open = window.innerWidth > 760;
+$("scores").open = window.innerWidth > 780;
 
 document.querySelectorAll(".tabs button").forEach((b, i, all) => {
   b.onclick = () => {
