@@ -3,6 +3,27 @@ const esc = (x) =>
   String(x ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 
 let dec = localStorage.nhlOdds === "DEC";
+const ADMIN_KEY = "dl_nhl_admin";
+function resolveAdminMode() {
+  try {
+    const q = new URLSearchParams(location.search).get("admin");
+    if (q === "1") {
+      localStorage.setItem(ADMIN_KEY, "1");
+    } else if (q === "0") {
+      localStorage.removeItem(ADMIN_KEY);
+    }
+    return localStorage.getItem(ADMIN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+const isAdmin = resolveAdminMode();
+function syncAdminControls() {
+  const show = Boolean(isAdmin);
+  if ($("reddit")) $("reddit").hidden = !show;
+  if ($("copy")) $("copy").hidden = !show;
+}
+syncAdminControls();
 let tab = 0;
 let D = null;
 let S = null;
@@ -848,6 +869,7 @@ function render() {
   $("summary").textContent = shareList.length
     ? dateText(shareDay) + " · " + shareList.length + " settled"
     : "Available after settlement";
+  syncAdminControls();
   $("share").disabled = $("reddit").disabled = !shareList.length;
   $("share").onclick = () => openShare(shareDay, shareList);
   $("reddit").onclick = () => {

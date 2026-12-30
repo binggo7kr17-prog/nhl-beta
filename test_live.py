@@ -95,6 +95,8 @@ def test_all():
                 )
                 page.goto("http://127.0.0.1:" + str(server.server_port))
                 page.wait_for_selector("#kpi b", timeout=4000)
+                assert page.locator("#reddit").is_hidden()
+                assert page.locator("#copy").is_hidden()
                 assert page.evaluate(
                     "fmt(1.5)==='-200' && fmt(2.5)==='+150' && label({m:'P1_ML',team:'EDM',point:-.5})==='[1P] EDM -0.5' && label({m:'FG_PL',team:'TOR',point:1.5})==='TOR +1.5'"
                 )
@@ -112,10 +114,26 @@ def test_all():
                     layout()
                 if populated:
                     page.click("#share")
+                    assert page.locator("#copy").is_hidden()
                     layout()
                     with page.expect_download() as r:
                         page.click("#png")
                     assert r.value.path().stat().st_size > 1000
+                    page.click("#close")
+                # Admin toggle verification: ?admin=1 persists via localStorage, ?admin=0 hides again
+                page.goto("http://127.0.0.1:" + str(server.server_port) + "/?admin=1")
+                page.wait_for_selector("#kpi b", timeout=4000)
+                assert page.evaluate("localStorage.getItem('dl_nhl_admin') === '1'")
+                assert not page.locator("#reddit").is_hidden()
+                layout()
+                page.goto("http://127.0.0.1:" + str(server.server_port))
+                page.wait_for_selector("#kpi b", timeout=4000)
+                assert not page.locator("#reddit").is_hidden()
+                page.goto("http://127.0.0.1:" + str(server.server_port) + "/?admin=0")
+                page.wait_for_selector("#kpi b", timeout=4000)
+                assert page.evaluate("localStorage.getItem('dl_nhl_admin') === null")
+                assert page.locator("#reddit").is_hidden()
+                assert page.locator("#copy").is_hidden()
                 assert not errors, errors
                 page.close()
                 print(width, populated, "PASS")

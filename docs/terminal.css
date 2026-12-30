@@ -1364,6 +1364,15 @@ details[open] .rail-summary {
   gap: 8px;
 }
 
+.actions [hidden] {
+  display: none !important;
+}
+
+.actions:not(:has(.btn-secondary:not([hidden]))) > .btn-primary {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
 .btn-primary,
 .btn-secondary {
   flex: 1;
