@@ -2002,7 +2002,8 @@ canvas {
   }
 
   .sport-switch {
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     padding: 2px;
     border-radius: 9px;
     overflow-x: auto;
@@ -2014,9 +2015,11 @@ canvas {
   }
 
   .sport-tab {
-    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
     justify-content: center;
-    padding: 4px 3px;
+    padding: 0 8px;
     font-size: 11px;
     gap: 4px;
   }
@@ -2245,33 +2248,49 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* All sports reserve the same viewport gutter, even before games arrive. */
 html { scrollbar-gutter: stable; }
 
-/* The two season indicators can independently change from LIVE to Offseason.
-   Size the tracks for the longest text, not the current API response. */
+/* Tight, content-hugging sport switcher tabs — identical across NBA, Office, MLB & NHL. */
 .header .sport-switch {
-  display: grid;
-  grid-template-columns: 116px 116px 92px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: auto;
+  max-width: 100%;
+  padding: 3px;
 }
 .header .sport-tab {
-  display: grid;
-  grid-template-columns: 29px 66px;
-  justify-content: center;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-width: 0;
+  flex: 0 0 auto;
   height: 30px;
-  padding-inline: 0;
+  padding: 0 10px;
 }
-.header .sport-tab[data-sport="NHL"] { grid-template-columns: 29px 42px; }
-.header .sport-badge { justify-content: center; }
-.header .sport-badge[hidden] { display: inline-flex !important; visibility: hidden; }
+.header .sport-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.header .sport-badge[hidden] { display: none !important; }
 
 @media (max-width: 640px) {
-  .header .sport-switch { grid-template-columns: 1fr 1fr .8fr; }
-  .header .sport-tab {
-    grid-template-columns: 26px 61px;
-    height: 27px;
+  .header .sport-switch {
+    width: auto;
+    max-width: 100%;
+    padding: 2px;
   }
-  .header .sport-tab[data-sport="NHL"] { grid-template-columns: 26px 38px; }
+  .header .sport-tab {
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    height: 27px;
+    padding: 0 8px;
+    gap: 4px;
+  }
 }
 @media (max-width: 350px) {
-  .header .sport-tab { grid-template-columns: 26px 54px; gap: 2px; }
-  .header .sport-badge { padding-inline: 2px; font-size: 8.5px; }
+  .header .sport-tab { padding: 0 6px; gap: 3px; }
+  .header .sport-badge { padding-inline: 4px; font-size: 8.5px; }
 }
