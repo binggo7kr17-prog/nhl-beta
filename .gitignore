@@ -1,0 +1,12 @@
+.before
+.env*
+__pycache__/
+*.pyc
+*.db-*
+.venv/
+node_modules/
+*.log
+.ruff_cache/
+data/*.gz
+data/*.csv
+private/
