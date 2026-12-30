@@ -364,6 +364,7 @@ function renderBoard(gamesList) {
     "<span>1st Period ±0.5</span>" +
     '<span style="text-align:right">Status / Edge</span>' +
     "</div>" +
+    '<div class="match-list">' +
     (filtered
       .map((g) => {
         const gamePicks = D.picks.filter((x) => x.id === g.id);
@@ -379,22 +380,21 @@ function renderBoard(gamesList) {
             const fairOdds = q.prob > 0 && q.prob < 1 ? fmt(1 / q.prob) : "—";
             return (
               "<tr>" +
-              '<td class="eval-mkt">' +
-              esc(MKT_LABEL[k]) +
-              "</td>" +
               '<td class="eval-sel">' +
               selText +
-              "</td>" +
-              "<td>" +
+              '<span class="eval-mkt">' +
+              esc(MKT_LABEL[k]) +
+              "</span></td>" +
+              '<td data-label="Market Odds">' +
               fmt(q.price) +
               "</td>" +
-              "<td>" +
+              '<td data-label="Model Prob">' +
               (q.prob * 100).toFixed(1) +
               "%</td>" +
-              "<td>" +
+              '<td data-label="Fair Odds">' +
               fairOdds +
               "</td>" +
-              '<td class="' +
+              '<td data-label="Edge" class="' +
               color(q.edge) +
               '">' +
               num(q.edge, " pp") +
@@ -411,11 +411,11 @@ function renderBoard(gamesList) {
           .join("");
 
         const evalBlock = evalRows
-          ? '<div class="model-extras"><div class="eval-wrap"><table class="eval-tbl" aria-label="Evaluated Selection Metrics"><thead><tr>' +
-            "<th>Market</th><th>Selection</th><th>Market Odds</th><th>Model Prob</th><th>Fair Odds</th><th>Edge</th><th>Status</th>" +
+          ? '<div class="model-extras"><table class="eval-tbl" aria-label="Evaluated Selection Metrics"><thead><tr>' +
+            "<th>Selection</th><th>Market Odds</th><th>Model Prob</th><th>Fair Odds</th><th>Edge</th><th>Status</th>" +
             "</tr></thead><tbody>" +
             evalRows +
-            "</tbody></table></div></div>"
+            "</tbody></table></div>"
           : "";
 
         return (
@@ -460,7 +460,7 @@ function renderBoard(gamesList) {
       })
       .join("") ||
       '<div style="padding:18px 8px;color:var(--muted);font-size:12.5px">No games match the current filter.</div>') +
-    "</section>"
+    "</div></section>"
   );
 }
 
@@ -560,7 +560,7 @@ function render() {
 
   // Compact header status trigger & footer timestamp
   $("sync").textContent = S.updated
-    ? ago(S.updated) + " · " + clock(S.updated)
+    ? ago(S.updated) + " · ET"
     : "Syncing…";
   $("footSyncTs").textContent = S.updated
     ? stamp(S.updated) + " (" + ago(S.updated) + ")"
