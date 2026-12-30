@@ -1,16 +1,27 @@
-"""Only regular-season, prior-day observations may advance the private state."""
+"""NHL v5 live inference and official NHL API state advancement."""
 
-import gzip, json, math, os, re, unicodedata
-from collections import Counter, defaultdict
+import gzip
+import json
+import os
+import re
+import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
-import numpy as np
+
 import requests
 from cryptography.fernet import Fernet
-from scipy.stats import skellam
-import features as f
 
-MODEL = json.loads((Path(__file__).resolve().parent / "data/model.json").read_text())
+import nhl_core as core
+import official_reports as reports
+
+MODEL = json.loads((Path(__file__).resolve().parent / "data/model.json").read_text(encoding="utf-8"))
+
+
+def model_for(day):
+    """Use frozen December v5 model through 2026-12-31, then transition to next-month v5 weights."""
+    if day >= "2027-01-01":
+        return MODEL["next"]
+    return MODEL["december"]
 
 
 def get(url, **params):
@@ -83,207 +94,10 @@ def save_state(state, root=Path(".")):
         )
 
 
-def squad(s, t):
-    ten, tot, pg, po = s["teams"].get(t, [[], {}, 0, 0])
-    obj = f.Team()
-    obj.ten.extend(ten)
-    obj.totals.update({k: np.array(v, float) for k, v in tot.items()})
-    obj.ppg = pg
-    obj.ppo = po
-    return obj
-
-
-def _shot_xg(play, prev_shot_t, prev_team, t_abs):
-    d = play.get("details") or {}
-    x, y = d.get("xCoord"), d.get("yCoord")
-    if x is None or y is None:
-        return 0.05 if play.get("typeDescKey") != "missed-shot" else 0.022
-    dx = max(0.0, 89.0 - abs(float(x)))
-    dy = abs(float(y))
-    dist = math.hypot(dx, dy)
-    angle = math.degrees(math.atan2(dy, max(dx, 0.5)))
-    st = (d.get("shotType") or "wrist").lower()
-    if not d.get("goalieInNetId"):
-        return 0.42 if dist < 60 else 0.18
-    # Calibrated logistic xG matching MoneyPuck league-average scale from NHL PBP shots
-    logit = -0.87 - 0.055 * dist - 0.014 * angle
-    if st in ("tip-in", "deflected"):
-        logit += 0.42
-    elif st == "wrap-around":
-        logit -= 0.15
-    elif st == "backhand":
-        logit += 0.05
-    elif st == "slap":
-        logit -= 0.12
-    elif st == "snap":
-        logit += 0.08
-    if (
-        prev_team == d.get("eventOwnerTeamId")
-        and prev_shot_t is not None
-        and 0 < (t_abs - prev_shot_t) <= 3
-    ):
-        logit += 0.85
-    if play.get("typeDescKey") == "missed-shot":
-        logit -= 0.35
-    return 1.0 / (1.0 + math.exp(-logit))
-
-
-def _valid_sit(code):
-    return (
-        isinstance(code, str)
-        and len(code) == 4
-        and code.isdigit()
-        and code[1] in "3456"
-        and code[2] in "3456"
-    )
-
-
-def nhl_game_stats(pb):
-    """Build per-side [all, 5on5, 5on4, 4on5] stats purely from official NHL play-by-play."""
-    hid = pb["homeTeam"]["id"]
-    aid = pb["awayTeam"]["id"]
-    by_per = defaultdict(list)
-    for play in pb.get("plays", []):
-        pd = play.get("periodDescriptor") or {}
-        if pd.get("periodType") == "SO":
-            continue
-        by_per[int(pd.get("number", 1))].append(play)
-
-    all_sec = 0.0
-    s55_sec = 0.0
-    h54_sec = 0.0
-    a54_sec = 0.0
-    # [xG, goals, SOG]
-    acc = {
-        (side, sit): [0.0, 0.0, 0.0]
-        for side in ("home", "away")
-        for sit in ("all", "5on5", "5on4", "4on5")
-    }
-
-    for pnum, plist in sorted(by_per.items()):
-        pmax = (
-            1200
-            if pnum <= 3
-            else max((f.seconds(p.get("timeInPeriod")) for p in plist), default=0)
-        )
-        cur_t = 0
-        cur_code = "1551"
-        prev_shot_t = None
-        prev_team = None
-        for play in plist:
-            t = f.seconds(play.get("timeInPeriod"))
-            code = play.get("situationCode")
-            dt = max(0, t - cur_t)
-            if dt:
-                all_sec += dt
-                if cur_code == "1551":
-                    s55_sec += dt
-                elif cur_code == "1451":
-                    h54_sec += dt
-                elif cur_code == "1541":
-                    a54_sec += dt
-            cur_t = t
-            if _valid_sit(code):
-                cur_code = code
-
-            tk = play.get("typeDescKey")
-            if tk in ("goal", "shot-on-goal", "missed-shot"):
-                d = play.get("details") or {}
-                tid = d.get("eventOwnerTeamId")
-                side = "home" if tid == hid else "away" if tid == aid else None
-                if not side:
-                    continue
-                t_abs = (pnum - 1) * 1200 + t
-                xg = _shot_xg(play, prev_shot_t, prev_team, t_abs)
-                is_g = 1.0 if tk == "goal" else 0.0
-                is_s = 1.0 if tk in ("goal", "shot-on-goal") else 0.0
-
-                a_all = acc[(side, "all")]
-                a_all[0] += xg
-                a_all[1] += is_g
-                a_all[2] += is_s
-
-                if cur_code == "1551":
-                    a_55 = acc[(side, "5on5")]
-                    a_55[0] += xg
-                    a_55[1] += is_g
-                    a_55[2] += is_s
-                elif cur_code == "1451":
-                    sit = "5on4" if side == "home" else "4on5"
-                    a_st = acc[(side, sit)]
-                    a_st[0] += xg
-                    a_st[1] += is_g
-                    a_st[2] += is_s
-                elif cur_code == "1541":
-                    sit = "5on4" if side == "away" else "4on5"
-                    a_st = acc[(side, sit)]
-                    a_st[0] += xg
-                    a_st[1] += is_g
-                    a_st[2] += is_s
-
-                prev_shot_t = t_abs
-                prev_team = tid
-
-        if pmax > cur_t:
-            dt = pmax - cur_t
-            all_sec += dt
-            if cur_code == "1551":
-                s55_sec += dt
-            elif cur_code == "1451":
-                h54_sec += dt
-            elif cur_code == "1541":
-                a54_sec += dt
-
-    out = {}
-    for side, opp, pp_sec, pk_sec in [
-        ("home", "away", h54_sec, a54_sec),
-        ("away", "home", a54_sec, h54_sec),
-    ]:
-        out[side] = {
-            "all": [
-                all_sec,
-                acc[(side, "all")][0],
-                acc[(opp, "all")][0],
-                acc[(side, "all")][1],
-                acc[(opp, "all")][1],
-                acc[(side, "all")][2],
-                acc[(opp, "all")][2],
-            ],
-            "5on5": [
-                s55_sec,
-                acc[(side, "5on5")][0],
-                acc[(opp, "5on5")][0],
-                acc[(side, "5on5")][1],
-                acc[(opp, "5on5")][1],
-                acc[(side, "5on5")][2],
-                acc[(opp, "5on5")][2],
-            ],
-            "5on4": [
-                pp_sec,
-                acc[(side, "5on4")][0],
-                acc[(opp, "4on5")][0],
-                acc[(side, "5on4")][1],
-                acc[(opp, "4on5")][1],
-                acc[(side, "5on4")][2],
-                acc[(opp, "4on5")][2],
-            ],
-            "4on5": [
-                pk_sec,
-                acc[(side, "4on5")][0],
-                acc[(opp, "5on4")][0],
-                acc[(side, "4on5")][1],
-                acc[(opp, "5on4")][1],
-                acc[(side, "4on5")][2],
-                acc[(opp, "5on4")][2],
-            ],
-        }
-    return out
-
-
 def _game_officials_and_pp(i):
     try:
-        _, r1, r2, hp, ho, ap, ao, _ = f.game_summary(i)
-        return r1, r2, hp, ho, ap, ao
+        _, r1, r2, hp, ho, ap, ao, _ = reports.game_summary(i)
+        return [r for r in (r1, r2) if r], {"home": [hp, ho], "away": [ap, ao]}
     except Exception:
         rr = game(i, "right-rail")
         refs = [
@@ -291,7 +105,6 @@ def _game_officials_and_pp(i):
             for r in (rr.get("gameInfo") or {}).get("referees", [])
             if (r.get("fullName") or {}).get("default")
         ]
-        r1, r2 = (refs + [None, None])[:2]
         hp = ho = ap = ao = 0
         for row in rr.get("teamGameStats", []):
             if row.get("category") == "powerPlay":
@@ -300,170 +113,68 @@ def _game_officials_and_pp(i):
                 if len(h_parts) == 2 and len(a_parts) == 2:
                     hp, ho = int(h_parts[0]), int(h_parts[1])
                     ap, ao = int(a_parts[0]), int(a_parts[1])
-        return r1, r2, hp, ho, ap, ao
+        return refs[:2], {"home": [hp, ho], "away": [ap, ao]}
 
 
-def _game_skaters(i, pb, box):
+def _game_skaters_by_id(i, pb):
+    raw, jerseys = reports.event_summary_with_jerseys(i)
+    es = {
+        k: {nm: v for _, side, nm, *v in raw if side == k}
+        for k in core.SIDES
+    }
     try:
-        return f.event_summary(i)
-    except Exception:
-        roster = {p["playerId"]: p for p in pb.get("rosterSpots", [])}
-        out = []
-        for side in ("home", "away"):
-            pbg = box.get("playerByGameStats", {}).get(side + "Team", {})
-            for grp in ("forwards", "defense"):
-                for p in pbg.get(grp, []):
-                    pid = p["playerId"]
-                    spot = roster.get(pid)
-                    if spot:
-                        nm = key(
-                            spot["lastName"]["default"] + spot["firstName"]["default"]
-                        )
-                        pos = spot.get("positionCode") or p.get("position") or "F"
-                    else:
-                        nm = key((p.get("name") or {}).get("default", ""))
-                        pos = p.get("position") or "F"
-                    if not nm or pos == "G":
-                        continue
-                    if nm == "PETTERSSONELIAS" and pos == "D":
-                        nm += "_D"
-                    out.append(
-                        (
-                            i,
-                            side,
-                            nm,
-                            pos,
-                            f.seconds(p.get("toi")),
-                            0,
-                            int(p.get("goals") or 0),
-                            int(p.get("assists") or 0),
-                            int(p.get("sog") or 0),
-                        )
-                    )
-        return out
+        return core.skaters_by_id(pb, es)
+    except (KeyError, ValueError):
+        return core.skaters_by_id(pb, es, jerseys)
 
 
 def update(day, root=Path(".")):
+    """Advance private v5 state strictly through prior completed ET slates."""
     s = load_state(root)
     d = date.fromisoformat(s["through"]) + timedelta(days=1)
     if d > date.fromisoformat(day):
         raise ValueError("State date ahead of target day")
     advanced = False
     while str(d) < day:
-        for g in schedule(str(d)):
-            if g["gameScheduleState"] in ("PPD", "CNCL"):
-                continue
+        day_str = str(d)
+        slate = [
+            g for g in schedule(day_str) if g["gameScheduleState"] not in ("PPD", "CNCL")
+        ]
+        if not slate:
+            s["through"] = day_str
+            advanced = True
+            d += timedelta(days=1)
+            continue
+        core.begin_season(s, slate[0]["season"])
+        m = model_for(day_str)
+        batch = []
+        for g in slate:
             if g["season"] != s["season"] or g["gameState"] not in ("FINAL", "OFF"):
                 raise ValueError("Unfinished prior-day game")
             i = g["id"]
-            box = game(i, "boxscore")
-            landing = game(i, "landing")
             pb = game(i, "play-by-play")
-            scoring = (landing.get("summary") or {}).get("scoring", [])
-            first = next(
-                (
-                    x.get("goals", [])
-                    for x in scoring
-                    if (x.get("periodDescriptor") or {}).get("number") == 1
-                ),
-                [],
-            )
-            r1, r2, hp, ho, ap, ao = _game_officials_and_pp(i)
-            players = _game_skaters(i, pb, box)
-            stats_by_side = nhl_game_stats(pb)
-
-            for k in ["league"] + [f.refkey(x) for x in (r1, r2) if x]:
-                ev = [
-                    1,
-                    ho + ao,
-                    box["homeTeam"]["score"] + box["awayTeam"]["score"],
-                    len(first),
-                    ao - ho,
-                ]
-                s["refs"][k] = (np.array(s["refs"].get(k, [0] * 5)) + ev).tolist()
-
-            for side, pg, po in [("home", hp, ho), ("away", ap, ao)]:
-                t = g[side + "Team"]["abbrev"]
-                z = stats_by_side[side]
-                gf = sum(
-                    x["teamAbbrev"]["default"] == t
-                    if isinstance(x["teamAbbrev"], dict)
-                    else x["teamAbbrev"] == t
-                    for x in first
+            box = game(i, "boxscore")
+            if box["gameState"] not in ("FINAL", "OFF"):
+                raise ValueError("Unfinished prior-day game")
+            refs, power = _game_officials_and_pp(i)
+            skaters = _game_skaters_by_id(i, pb)
+            starters = {
+                side: next(
+                    p["playerId"]
+                    for p in box["playerByGameStats"][side + "Team"]["goalies"]
+                    if p.get("starter")
                 )
-                ts = (
-                    z["all"]
-                    + z["5on5"]
-                    + z["5on4"][:2]
-                    + z["4on5"][::2][:2]
-                    + [gf, len(first) - gf]
-                )
-                apps = []
-                gs = box["playerByGameStats"][side + "Team"]["goalies"]
-                all_sec = max(z["all"][0], 1.0)
-                for p in gs:
-                    sec = f.seconds(p.get("toi"))
-                    ga = int(p.get("goalsAgainst") or 0)
-                    if sec:
-                        apps.append(
-                            [
-                                p["playerId"],
-                                [
-                                    int(p.get("shotsAgainst") or 0),
-                                    ga,
-                                    sec,
-                                    z["all"][2] * sec / all_sec - ga,
-                                    1,
-                                ],
-                            ]
-                        )
-                starter_id = next(
-                    (p["playerId"] for p in gs if p.get("starter")), None
-                )
-                if starter_id is None and gs:
-                    starter_id = max(gs, key=lambda p: f.seconds(p.get("toi")))[
-                        "playerId"
-                    ]
-                s["history"].append(
-                    [
-                        str(d),
-                        t,
-                        ts,
-                        starter_id,
-                        apps,
-                    ]
-                )
-                a = squad(s, t)
-                a.add({n: v for _, b, n, *v in players if b == side}, pg, po)
-                s["teams"][t] = [
-                    list(a.ten),
-                    {k: v.tolist() for k, v in a.totals.items()},
-                    a.ppg,
-                    a.ppo,
-                ]
-        s["through"] = str(d)
+                for side in core.SIDES
+            }
+            pre = core.roster_input(pb, starters, refs)
+            e = core.events(pb)
+            batch.append(core.completed(pre, box, skaters, power, e, m["xg"]))
+        core.advance(s, batch)
         advanced = True
         d += timedelta(days=1)
     if advanced:
         save_state(s, root)
     return s
-
-
-def lambdas(m, x):
-    w = MODEL[m]
-    z = np.array([x[k] for k in w["cols"]], float)
-    z = (np.where(~np.isfinite(z), w["median"], z) - w["mean"]) / w["scale"]
-    return [float(np.exp(a + z @ b)) for a, b in w["weights"]]
-
-
-def probs(m, x):
-    h, a = lambdas(m, x)
-    if m == "P1_ML":
-        return {-0.5: float(skellam.sf(0, h, a)), 0.5: float(skellam.sf(-1, h, a))}
-    return {
-        -1.5: float(skellam.sf(1, h, a) + MODEL["en"] * skellam.pmf(1, h, a)),
-        1.5: float(1 - skellam.cdf(-2, h, a) - MODEL["en"] * skellam.pmf(-1, h, a)),
-    }
 
 
 def key(txt):
@@ -475,41 +186,13 @@ def name(p):
 
 
 def predict(s, g):
-    if (
-        s["through"] >= g["day"]
-        or g["day"] <= MODEL["trained"]
-        or g["season"] != s["season"]
-    ):
-        raise ValueError()
-    today = date.fromisoformat(g["day"]).toordinal()
-    logs = defaultdict(list)
-    last = {}
-    starts = defaultdict(list)
-    ns = Counter()
-    hist = defaultdict(list)
-    dates = defaultdict(list)
-    for day, t, ts, pid, apps in s["history"]:
-        assert day < g["day"]
-        n = date.fromisoformat(day).toordinal()
-        starts[t].append(pid)
-        ns[pid] += 1
-        hist[t].append(ts)
-        dates[t].append(n)
-        for k, v in apps:
-            logs[k].append(v)
-            last[k] = n
-    prior = {int(k): np.array(v) for k, v in s["prior"].items()}
-    league = np.array(s["league"])
-    x = {}
-    missing = []
-    pp = 0
+    """Run v5 pregame inference through shared nhl_core functions."""
     pb = game(g["id"], "play-by-play")
     if pb["gameState"] not in ("FUT", "PRE"):
-        raise ValueError()
-    for side in ("home", "away"):
+        raise ValueError("pregame only")
+    starters = {}
+    for side in core.SIDES:
         t = g[side]
-        ds = dates[t]
-        rest = today - ds[-1] - 1
         ps = [p for p in pb["rosterSpots"] if p["teamId"] == pb[side + "Team"]["id"]]
         goalies = [p for p in ps if p["positionCode"] == "G"] or nhl(
             "roster/" + t + "/current"
@@ -520,73 +203,18 @@ def predict(s, g):
             if key(name(p)) == key(g["goalies"][side]["name"])
         ]
         if len(ids) != 1:
-            raise ValueError()
-        pid = ids[0]
-        z = f.team_features(hist[t])
-        z.update(
-            rest_days=rest,
-            is_b2b=int(rest == 0),
-            is_b2b_away=int(rest == 0 and side == "away"),
-            is_3in4=int(len(ds) > 1 and today - ds[-2] <= 3),
-        )
-        z.update(f.project(starts[t], logs, prior, league))
-        st = f.goalie_features(pid, logs, starts[t], prior, league)
-        st.update(
-            starts=ns[pid],
-            goalie_rest_days=today - last[pid] - 1 if pid in last else np.nan,
-        )
-        z.update({"starter_" + k: v for k, v in st.items()})
-        active = set()
-        for p in ps:
-            if p["positionCode"] == "G":
-                continue
-            nm = key(p["lastName"]["default"] + p["firstName"]["default"])
-            active.add(
-                nm
-                + ("_D" if nm == "PETTERSSONELIAS" and p["positionCode"] == "D" else "")
-            )
-        if 16 <= len(active) <= 18:
-            v, rate = squad(s, t).before(active)
-            missing.append(v)
-            pp += rate
-            z.update(zip(f.METRICS, v))
-        x.update({side + "_" + k: v for k, v in z.items()})
-    for k, col in [
-        ("rest_diff", "rest_days"),
-        ("starter_sv_diff", "starter_eb_sv"),
-        ("starter_gsax_diff", "starter_eb_gsax_gp"),
-        ("backup_mismatch", "starter_is_backup_goalie"),
-    ]:
-        x[k] = x["home_" + col] - x["away_" + col]
-    x["backup_mismatch"] = abs(x["backup_mismatch"])
-    out = {"P1_ML": probs("P1_ML", x)}
-    if len(missing) == 2:
-        try:
-            refs = game(g["id"], "right-rail")["gameInfo"]["referees"]
-        except Exception:
-            refs = []
-        if len(refs) == 2:
-            x.update(
-                {k + "_diff": v for k, v in zip(f.METRICS, missing[0] - missing[1])}
-            )
-
-            def rate(z):
-                n, *r = s["refs"].get(f.refkey(z["fullName"]["default"]), [0] * 5)
-                l, *p = s["refs"]["league"]
-                return (np.array(r) + 30 * np.array(p) / l) / (n + 30)
-
-            rr = np.mean(list(map(rate, refs)), axis=0)
-            x.update(
-                zip(
-                    [
-                        "ref_penalties_pg",
-                        "ref_total_goals_pg",
-                        "ref_p1_goals_pg",
-                        "ref_home_pen_diff",
-                    ],
-                    rr,
-                )
-            )
-            x["ref_pp_interaction"] = rr[0] * pp
-            out["FG_PL"] = probs("FG_PL", x)
+            raise ValueError(f"Unresolved starter for {side} ({t})")
+        starters[side] = int(ids[0])
+    try:
+        refs = [
+            r["fullName"]["default"]
+            for r in (game(g["id"], "right-rail").get("gameInfo") or {}).get("referees", [])
+            if (r.get("fullName") or {}).get("default")
+        ]
+    except Exception:
+        refs = []
+    pre = core.identities(pb, starters, refs if len(refs) == 2 else [])
+    m = model_for(pre["day"])
+    x = core.features(s, pre)
+    out = core.infer(s, pre, m["ridge"])
     return out, not (x["home_is_b2b"] or x["away_is_b2b"])
