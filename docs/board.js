@@ -1025,12 +1025,15 @@ document.querySelectorAll(".tabs button").forEach((b, i, all) => {
   };
 });
 
+const _bust = Date.now();
 Promise.all(
   ["public", "status"].map((k) =>
-    fetch("data/nhl_" + k + ".json", { cache: "no-store" }).then((r) => {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }),
+    fetch("data/nhl_" + k + ".json?v=" + _bust, { cache: "no-store" }).then(
+      (r) => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      },
+    ),
   ),
 )
   .then(([d, s]) => {
@@ -1040,7 +1043,8 @@ Promise.all(
     days = [...new Set([day, ...d.picks.map((x) => x.day)])].sort();
     render();
   })
-  .catch(() => {
+  .catch((err) => {
+    console.error("NHL board load failed:", err);
     $("view").innerHTML =
       '<div class="status-strip"><span class="status-strip-l">Board data unavailable. Please refresh in a moment.</span></div>';
   });
