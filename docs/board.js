@@ -16,13 +16,20 @@ let days = [];
 
 const ZONE = "America/New_York";
 const NAMES = ["FG_PL Steam", "P1_ML Non-B2B", "P1_ML Steam"];
+const STRAT_TITLES = [
+  "Full Game Puck Line",
+  "1st Period Standard",
+  "1st Period Steam",
+];
+const STRAT_META = ["MAIN-1 · V4-Full", "MAIN-2 · V2-A", "WATCH · V2-A"];
 const INFO = [
-  "V4-Full · Steam aligned · Edge ≥ 5 pp",
-  "V2-A · Non-B2B · Edge ≥ 3 pp",
-  "V2-A · Steam aligned · Edge ≥ 3 pp",
+  "Steam aligned · Edge ≥ 5 pp",
+  "Non-B2B · Edge ≥ 3 pp",
+  "Steam aligned · Edge ≥ 3 pp",
 ];
 const CODES = ["MAIN-1", "MAIN-2", "WATCH"];
-const MARKETS = ["FG_PL ±1.5", "P1_ML ±0.5", "P1_ML ±0.5"];
+const MARKETS = ["Puck Line ±1.5", "1st Period ±0.5", "1st Period ±0.5"];
+const MKT_LABEL = { FG_PL: "Puck Line ±1.5", P1_ML: "1st Period ±0.5" };
 
 const num = (v, s = "", k = 2) =>
   v == null || !Number.isFinite(v) ? "—" : (v > 0 ? "+" : "") + v.toFixed(k) + s;
@@ -59,6 +66,83 @@ const stamp = (t) =>
   when(t, { month: "short", day: "numeric", year: "numeric" }) +
   " · " +
   clock(t);
+
+function ago(t) {
+  if (!t) return "Syncing";
+  const ms = Date.now() - new Date(t).getTime();
+  if (!Number.isFinite(ms)) return "Updated";
+  const mins = Math.max(0, Math.floor(ms / 60000));
+  if (mins < 1) return "Updated just now";
+  if (mins < 60) return "Updated " + mins + "m ago";
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return "Updated " + hrs + "h ago";
+  return "Updated " + Math.floor(hrs / 24) + "d ago";
+}
+
+function minsToStart(g) {
+  if (!g?.start) return null;
+  const ms = new Date(g.start).getTime() - Date.now();
+  return Number.isFinite(ms) ? ms / 60000 : null;
+}
+
+function marketStatus(g, mKey, q, gamePicks) {
+  if (gamePicks.some((x) => x.m === mKey)) {
+    return { label: "Official", cls: "official" };
+  }
+  const left = minsToStart(g);
+  if (g.done || (left != null && left <= 0)) {
+    return { label: "Closed", cls: "closed" };
+  }
+  if (!g.both_confirmed_utc) {
+    return { label: "Awaiting Goalies", cls: "wait" };
+  }
+  if (!q) {
+    return { label: "Awaiting Odds", cls: "wait" };
+  }
+  if (q.prob != null) {
+    const cut = mKey === "FG_PL" ? 5 : 3;
+    if (left != null && left <= 40) {
+      return { label: "Passed", cls: "passed" };
+    }
+    if (q.edge != null && q.edge < cut) {
+      return { label: "Below Threshold", cls: "below" };
+    }
+  }
+  return { label: "Monitoring", cls: "monitoring" };
+}
+
+function gameStatus(g, gamePicks) {
+  if (gamePicks.length > 0) {
+    return { label: "Official", cls: "official" };
+  }
+  const left = minsToStart(g);
+  if (g.done || (left != null && left <= 0)) {
+    return { label: "Closed", cls: "closed" };
+  }
+  if (!g.both_confirmed_utc) {
+    return { label: "Awaiting Goalies", cls: "wait" };
+  }
+  const hasQuotes = Boolean(g.board && Object.keys(g.board).length);
+  if (!hasQuotes) {
+    return { label: "Awaiting Odds", cls: "wait" };
+  }
+  const evaluated = ["FG_PL", "P1_ML"]
+    .map((k) => [k, g.board?.[k]])
+    .filter(([, q]) => q?.prob != null);
+  if (evaluated.length) {
+    if (left != null && left <= 40) {
+      return { label: "Passed", cls: "passed" };
+    }
+    const meetsAny = evaluated.some(([k, q]) => {
+      const cut = k === "FG_PL" ? 5 : 3;
+      return q.edge != null && q.edge >= cut;
+    });
+    if (!meetsAny) {
+      return { label: "Below Threshold", cls: "below" };
+    }
+  }
+  return { label: "Monitoring", cls: "monitoring" };
+}
 
 function stats(xs) {
   const valid = xs.filter((x) => x.status !== "VOID" && x.status !== "OPEN");
@@ -132,9 +216,7 @@ function pickCard(x) {
     '<span class="pick-code ' +
     (isWatch ? "watch-txt" : "ice") +
     '">' +
-    CODES[i] +
-    " · " +
-    esc(x.strategy) +
+    esc(STRAT_TITLES[i]) +
     "</span>" +
     '<span class="pill ' +
     statusCls +
@@ -149,7 +231,7 @@ function pickCard(x) {
     '<div class="pick-sub">' +
     stamp(x.start) +
     " · " +
-    (i === 0 ? "V4-Full" : "V2-A") +
+    STRAT_META[i] +
     (isWatch ? " · High variance" : "") +
     "</div>" +
     "</div>" +
@@ -198,7 +280,7 @@ function pickCard(x) {
 
 function marketQuotes(g, key) {
   const q = g.board?.[key];
-  const title = key === "FG_PL" ? "FG PL ±1.5" : "P1 ML ±0.5";
+  const title = MKT_LABEL[key] || key;
   if (!q) {
     return (
       '<div class="prices-col">' +
@@ -267,79 +349,85 @@ function renderBoard(gamesList) {
     "<h2>Market Board</h2>" +
     "<span>Pinnacle · " +
     dateText(D.day) +
-    " · " +
+    " · Both goalies confirmed in " +
     confirmedCnt +
-    " Confirmed · " +
+    " of " +
+    sorted.length +
+    " games · " +
     quotedCnt +
     " Quoted</span>" +
     "</div>" +
     '<div class="cols">' +
     "<span>Puck Drop</span>" +
     "<span>Matchup &amp; Goalies</span>" +
-    "<span>FG PL ±1.5</span>" +
-    "<span>P1 ML ±0.5</span>" +
-    '<span style="text-align:right">Edge / Status</span>' +
+    "<span>Puck Line ±1.5</span>" +
+    "<span>1st Period ±0.5</span>" +
+    '<span style="text-align:right">Status / Edge</span>' +
     "</div>" +
     (filtered
       .map((g) => {
         const gamePicks = D.picks.filter((x) => x.id === g.id);
-        const signal = gamePicks.some((x) => x.tier === "MAIN")
-          ? "PICK"
-          : gamePicks.length
-            ? "WATCH"
-            : "PASS";
-        const hasQuotes = Boolean(g.board && Object.keys(g.board).length);
-        const hasModel = Boolean(g.model && Object.keys(g.model).length);
-        const stateText = g.done
-          ? "Final"
-          : hasModel
-            ? "Priced"
-            : g.both_confirmed_utc
-              ? hasQuotes
-                ? "Awaiting window"
-                : "Wait · Lines"
-              : "Wait · Goalies";
+        const st = gameStatus(g, gamePicks);
         const edge = bestEdge(g);
 
-        const extras = ["FG_PL", "P1_ML"]
+        const evalRows = ["FG_PL", "P1_ML"]
           .map((k) => {
             const q = g.board?.[k];
-            const fairRows = Object.entries(g.model?.[k] || {})
-              .map(([ln, pr]) =>
-                row(
-                  esc(g.home) + " " + num(+ln, "", 1),
-                  (pr * 100).toFixed(2) + "% / " + fmt(1 / pr),
-                ),
-              )
-              .join("");
-            if (!fairRows && q?.prob == null) return "";
+            if (!q || q.prob == null) return "";
+            const mst = marketStatus(g, k, q, gamePicks);
+            const selText = esc(q.team) + " " + num(q.point, "", 1);
+            const fairOdds = q.prob > 0 && q.prob < 1 ? fmt(1 / q.prob) : "—";
             return (
-              '<div class="extra-box"><strong>' +
-              (k === "FG_PL" ? "FG PL ±1.5 Model" : "P1 ML ±0.5 Model") +
-              "</strong>" +
-              fairRows +
-              (q?.prob != null
-                ? row(
-                    label(q) + " · Edge / Cutoff",
-                    num(q.edge, " pp") + " / " + fmt(q.cutoff),
-                  )
-                : "") +
-              "</div>"
+              "<tr>" +
+              '<td class="eval-mkt">' +
+              esc(MKT_LABEL[k]) +
+              "</td>" +
+              '<td class="eval-sel">' +
+              selText +
+              "</td>" +
+              "<td>" +
+              fmt(q.price) +
+              "</td>" +
+              "<td>" +
+              (q.prob * 100).toFixed(1) +
+              "%</td>" +
+              "<td>" +
+              fairOdds +
+              "</td>" +
+              '<td class="' +
+              color(q.edge) +
+              '">' +
+              num(q.edge, " pp") +
+              "</td>" +
+              '<td><span class="pill ' +
+              mst.cls +
+              '">' +
+              esc(mst.label) +
+              "</span></td>" +
+              "</tr>"
             );
           })
           .filter(Boolean)
           .join("");
 
+        const evalBlock = evalRows
+          ? '<div class="model-extras"><div class="eval-wrap"><table class="eval-tbl" aria-label="Evaluated Selection Metrics"><thead><tr>' +
+            "<th>Market</th><th>Selection</th><th>Market Odds</th><th>Model Prob</th><th>Fair Odds</th><th>Edge</th><th>Status</th>" +
+            "</tr></thead><tbody>" +
+            evalRows +
+            "</tbody></table></div></div>"
+          : "";
+
         return (
           '<div class="match-row ' +
-          (signal !== "PASS" ? "has-pick" : "") +
+          (st.cls === "official" ? "has-pick" : "") +
           '">' +
           '<div class="time-cell">' +
           "<time>" +
           clock(g.start) +
           "</time>" +
           '<span class="time-tag">' +
-          (g.done ? "FINAL" : "PRE-GAME") +
+          (g.done ? "FINAL" : st.cls === "closed" ? "LIVE / CLOSED" : "PRE-GAME") +
           "</span>" +
           "</div>" +
           '<div class="teams-col">' +
@@ -350,15 +438,23 @@ function renderBoard(gamesList) {
           marketQuotes(g, "P1_ML") +
           '<div class="state-col">' +
           '<span class="pill ' +
-          signal.toLowerCase() +
+          st.cls +
           '">' +
-          signal +
+          esc(st.label) +
           "</span>" +
           (edge != null
-            ? '<span class="state-edge">' + num(edge, " pp") + "</span>"
-            : '<span class="state-note">' + esc(stateText) + "</span>") +
+            ? '<span class="state-edge">Best ' + num(edge, " pp") + "</span>"
+            : '<span class="state-note">' +
+              esc(
+                st.cls === "wait"
+                  ? "Pre-release gate"
+                  : st.cls === "monitoring"
+                    ? "10–40m window"
+                    : "—",
+              ) +
+              "</span>") +
           "</div>" +
-          (extras ? '<div class="model-extras">' + extras + "</div>" : "") +
+          evalBlock +
           "</div>"
         );
       })
@@ -463,8 +559,12 @@ function render() {
   const confirmedGames = D.games.filter((g) => g.both_confirmed_utc).length;
 
   // Compact header status trigger & footer timestamp
-  $("sync").textContent = S.updated ? clock(S.updated) : "Sync";
-  $("footSyncTs").textContent = S.updated ? stamp(S.updated) : "Pending";
+  $("sync").textContent = S.updated
+    ? ago(S.updated) + " · " + clock(S.updated)
+    : "Syncing…";
+  $("footSyncTs").textContent = S.updated
+    ? stamp(S.updated) + " (" + ago(S.updated) + ")"
+    : "Pending";
   const isWarn = S.error && S.error !== "OK";
   $("health").classList.toggle("warn", Boolean(isWarn));
   $("footDiag").classList.toggle("warn", Boolean(isWarn));
@@ -477,11 +577,13 @@ function render() {
     '<span class="sb-sep">·</span>' +
     '<span class="sb-counts"><b>' +
     D.games.length +
-    "</b> games scheduled · <b>" +
+    "</b> games scheduled · Both goalies confirmed in <b>" +
     confirmedGames +
-    "/" +
+    " of " +
     D.games.length +
-    "</b> goalies confirmed · Picks publish pre-puck.</span>";
+    "</b> games" +
+    (S.updated ? " · " + esc(ago(S.updated)) : "") +
+    "</span>";
 
   $("monitor").innerHTML =
     row("Last Sync (ET)", S.updated ? stamp(S.updated) : "Pending") +
@@ -561,14 +663,16 @@ function render() {
         (i === 2 ? "is-watch" : "") +
         '">' +
         '<div class="strat-top">' +
-        '<span class="strat-code">' +
-        CODES[i] +
-        "</span>" +
         '<span class="strat-mkt">' +
-        MARKETS[i] +
+        STRAT_TITLES[i] +
+        "</span>" +
+        '<span class="strat-meta">' +
+        STRAT_META[i] +
         "</span>" +
         "</div>" +
         '<span class="strat-rule">' +
+        MARKETS[i] +
+        " · " +
         INFO[i] +
         "</span>" +
         '<div class="strat-nums">' +
@@ -622,14 +726,14 @@ function render() {
     addFilterGroup(
       [
         ["", "All Markets"],
-        ["FG_PL", "FG PL"],
-        ["P1_ML", "P1 ML"],
+        ["FG_PL", "Puck Line"],
+        ["P1_ML", "1st Period"],
       ],
       market,
       (v) => (market = v),
     );
     addFilterGroup(
-      [["", "All"], ...NAMES.map((n, i) => [n, CODES[i]])],
+      [["", "All"], ...NAMES.map((n, i) => [n, STRAT_TITLES[i]])],
       strategy,
       (v) => (strategy = v),
     );
@@ -676,11 +780,11 @@ function render() {
         '<span class="status-strip-l"><span class="pulse-dot" aria-hidden="true"></span><span>' +
         msg +
         "</span></span>" +
-        '<span class="status-strip-r">' +
+        '<span class="status-strip-r">Both goalies confirmed in ' +
         confirmedGames +
-        "/" +
+        " of " +
         D.games.length +
-        " Confirmed · 10–40m Gate</span>" +
+        " games · 10–40m Gate</span>" +
         "</div>";
     }
     if (day === D.day) {
