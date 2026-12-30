@@ -2,102 +2,290 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta name="color-scheme" content="dark" />
-    <title>NHL Beta • DeltaLine Lab</title>
-    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#060911" />
+    <meta
+      name="description"
+      content="DeltaLine Lab NHL Beta quantitative market board with timestamped Pinnacle pre-game signals, goalie confirmation gates, and public CLV ledger."
+    />
+    <title>DeltaLine Lab | NHL Beta Terminal</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22none%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230B0F19%22%2F%3E%3Cdefs%3E%3Cmask%20id%3D%22dl-flask-cut-ico%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M16.8%2056.4%20L30.6%2037.2%20L36.8%2042.8%20L54.6%2019.2%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2210.2%22%20stroke-linecap%3D%22square%22%20stroke-linejoin%3D%22miter%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Cg%20mask%3D%22url%28%23dl-flask-cut-ico%29%22%3E%3Cline%20x1%3D%2221.2%22%20y1%3D%228.4%22%20x2%3D%2242.8%22%20y2%3D%228.4%22%20stroke%3D%22%23F7FAFF%22%20stroke-width%3D%225.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M25.6%209.5%20V20.5%20L7.4%2051.6%20A2.4%202.4%200%200%200%209.5%2055.2%20H54.5%20A2.4%202.4%200%200%200%2056.6%2051.6%20L38.4%2020.5%20V9.5%22%20fill%3D%22none%22%20stroke%3D%22%23F7FAFF%22%20stroke-width%3D%225.2%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M16.8%2056.4%20L30.6%2037.2%20L36.8%2042.8%20L54.6%2019.2%22%20fill%3D%22none%22%20stroke%3D%22%2322D3EE%22%20stroke-width%3D%225.2%22%20stroke-linecap%3D%22butt%22%20stroke-linejoin%3D%22miter%22%2F%3E%3C%2Fsvg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap"
+    />
     <link rel="stylesheet" href="terminal.css" />
   </head>
   <body>
-    <header>
-      <div class="wrap bar">
-        <a class="brand" href="https://deltalinelab.com"
-          ><svg viewBox="0 0 40 34" width="34" aria-hidden="true">
-            <path fill="#65e1ff" d="M0 33 19 1l8 14h-7l-1-3L7 33Z" />
-            <path fill="#38d6aa" d="M11 33 21 17h7l-6 10h8l-5-9h7l8 15Z" /></svg
-          >DELTALINE<span>LAB</span></a
-        >
-        <nav>
-          <a href="https://deltalinelab.com">NBA</a
-          ><a href="https://deltalinelab.com/mlb">MLB</a
-          ><strong>NHL <sup>BETA</sup></strong>
-        </nav>
-        <button id="odds" aria-label="Switch US and decimal odds">
-          <span>US</span><span>DEC</span>
-        </button>
+    <header class="site-header">
+      <div class="wrap hdr-inner">
+        <div class="hdr-brand-row">
+          <a class="brand" href="https://deltalinelab.com" aria-label="DeltaLine Lab Home">
+            <svg
+              class="brand-logo"
+              width="26"
+              height="26"
+              viewBox="0 0 64 64"
+              fill="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <mask id="dl-flask-cut-nhl">
+                  <rect width="64" height="64" fill="#fff" />
+                  <path
+                    d="M16.8 56.4 L30.6 37.2 L36.8 42.8 L54.6 19.2"
+                    fill="none"
+                    stroke="#000"
+                    stroke-width="10.2"
+                    stroke-linecap="square"
+                    stroke-linejoin="miter"
+                  />
+                </mask>
+              </defs>
+              <g mask="url(#dl-flask-cut-nhl)">
+                <line
+                  x1="21.2"
+                  y1="8.4"
+                  x2="42.8"
+                  y2="8.4"
+                  stroke="#F7FAFF"
+                  stroke-width="5.2"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M25.6 9.5 V20.5 L7.4 51.6 A2.4 2.4 0 0 0 9.5 55.2 H54.5 A2.4 2.4 0 0 0 56.6 51.6 L38.4 20.5 V9.5"
+                  fill="none"
+                  stroke="#F7FAFF"
+                  stroke-width="5.2"
+                  stroke-linejoin="round"
+                />
+              </g>
+              <path
+                d="M16.8 56.4 L30.6 37.2 L36.8 42.8 L54.6 19.2"
+                fill="none"
+                stroke="#12C993"
+                stroke-width="5.2"
+                stroke-linecap="butt"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span class="brand-name">DELTALINE</span>
+            <span class="brand-lab">LAB</span>
+          </a>
+
+          <nav class="sport-switch" aria-label="Sports">
+            <a class="sport-tab" href="https://deltalinelab.com">NBA</a>
+            <a class="sport-tab" href="https://deltalinelab.com/mlb">MLB</a>
+            <a class="sport-tab is-active" href="#top" aria-current="page">
+              <span>NHL</span>
+              <span class="sport-badge is-ice">BETA</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="hdr-actions">
+          <button
+            type="button"
+            id="odds"
+            class="pref-seg"
+            aria-label="Toggle US and decimal odds"
+          >
+            <span class="seg-opt">US</span>
+            <span class="seg-opt">DEC</span>
+          </button>
+          <a class="hdr-link" href="https://deltalinelab.com">NBA Board</a>
+          <button
+            type="button"
+            id="health"
+            class="status-trigger"
+            aria-label="Open feed diagnostics"
+            aria-haspopup="dialog"
+            aria-controls="diag"
+            title="Feed diagnostics"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="sync" class="status-ts">Syncing…</span>
+          </button>
+        </div>
       </div>
     </header>
-    <main class="wrap">
-      <div class="title bar">
-        <h1>NHL Dashboard</h1>
-        <span class="badge">Free Bonus</span
-        ><button id="health" aria-label="View sync diagnostics">
-          <i></i><span id="sync">Sync status</span>
-        </button>
+
+    <main id="top" class="wrap main-shell">
+      <div class="subbar">
+        <div class="subbar-l">
+          <h1>NHL Quant Board</h1>
+          <span class="pill pill-ice">FREE BETA</span>
+          <span class="subbar-meta">Pinnacle Pre-Game · 10–40m Window · Flat 1U</span>
+        </div>
+        <div class="subbar-r" id="slateMeta"></div>
       </div>
-      <section id="kpi"></section>
+
+      <section id="kpi" class="kpi-grid" aria-label="Performance summary"></section>
+
       <div class="workspace">
         <div class="primary">
-          <div class="tabs">
-            <button class="on">Official Picks</button
-            ><button>Market Board</button><button>Settled Ledger</button>
-          </div>
-          <div class="tools">
-            <div id="step">
-              <button aria-label="Previous date">‹</button
-              ><button aria-label="Today" id="date"></button
-              ><button aria-label="Next date">›</button>
+          <div class="control-strip">
+            <div class="tabs" role="tablist" aria-label="Board views">
+              <button
+                type="button"
+                class="tab-btn on"
+                role="tab"
+                aria-selected="true"
+              >
+                Official Picks
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                aria-selected="false"
+              >
+                Market Board
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                aria-selected="false"
+              >
+                Settled Ledger
+              </button>
             </div>
-            <div id="filters"></div>
+
+            <div class="tools">
+              <div id="step" class="date-stepper" aria-label="Date navigation">
+                <button type="button" class="step-arrow" aria-label="Previous date">
+                  &lsaquo;
+                </button>
+                <button type="button" id="date" class="step-date" title="Jump to latest date">
+                  —
+                </button>
+                <button type="button" class="step-arrow" aria-label="Next date">
+                  &rsaquo;
+                </button>
+              </div>
+              <div id="filters" class="filter-bar"></div>
+            </div>
           </div>
+
           <div id="view" aria-live="polite"></div>
         </div>
-        <aside>
-          <details id="scores" open>
-            <summary>Strategy Scorecard</summary>
-            <div id="score"></div>
+
+        <aside class="rail" aria-label="Strategy scorecard and result exports">
+          <details id="scores" class="rail-card" open>
+            <summary class="rail-head">
+              <span>Strategy Scorecard</span>
+              <span class="rail-tag">3 MODELS</span>
+            </summary>
+            <div id="score" class="score-body"></div>
           </details>
-          <section class="exports">
-            <h2>Share Results</h2>
-            <small id="summary"></small>
+
+          <section class="rail-card exports-card" aria-label="Share results">
+            <div class="rail-head static">
+              <h2>Share Results</h2>
+              <span id="summary" class="rail-sub">Settled recap</span>
+            </div>
             <div class="actions">
-              <button id="share">↓ Share PNG</button
-              ><button id="reddit">Copy Reddit</button>
+              <button type="button" id="share" class="btn-primary">
+                Share Results PNG
+              </button>
+              <button type="button" id="reddit" class="btn-secondary">
+                Copy Reddit
+              </button>
             </div>
           </section>
-          <section class="notes">
-            <h2>Publication rules</h2>
-            <p>Both starters confirmed</p>
-            <p>Fresh two-way Pinnacle quote</p>
-            <p>10–40 min before puck drop</p>
+
+          <section class="rail-card rules-card" aria-label="Publication gates">
+            <div class="rail-head static">
+              <h2>Publication Gates</h2>
+              <span class="rail-tag muted">STRICT</span>
+            </div>
+            <ul class="gate-list">
+              <li>Both starting goalies confirmed</li>
+              <li>Fresh 2-way Pinnacle quote after confirm</li>
+              <li>Issued 10–40 min pre-puck drop</li>
+              <li>Flat 1U · Zero retrospective entries</li>
+            </ul>
           </section>
         </aside>
       </div>
-      <footer>
-        Timestamped pre-game · Flat 1U per signal · WATCH included · Separate
-        from NBA ledger
+
+      <section class="cta-strip" aria-label="DeltaLine Lab NBA Platform">
+        <div class="cta-copy">
+          <span class="pill pill-emerald">NBA LIVE</span>
+          <span
+            >NHL Beta is free during validation. Full NBA Market Board, First-Half &amp; Player Props live at DeltaLine Lab.</span
+          >
+        </div>
+        <a class="cta-btn" href="https://deltalinelab.com">
+          Open deltalinelab.com &rarr;
+        </a>
+      </section>
+
+      <footer class="site-footer">
+        <div class="foot-top">
+          <span>Independent NHL statistical analytics · Timestamped pre-game against Pinnacle · Separate from NBA ledger · Not a sportsbook</span>
+          <button
+            type="button"
+            id="footDiag"
+            class="foot-dot-btn"
+            aria-label="System status details"
+            title="System status details"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Status</span>
+          </button>
+        </div>
+        <nav class="foot-links" aria-label="DeltaLine Lab links">
+          <a href="https://deltalinelab.com">NBA Dashboard</a>
+          <span class="foot-sep" aria-hidden="true">|</span>
+          <a href="https://deltalinelab.com/mlb">MLB Preview</a>
+          <span class="foot-sep" aria-hidden="true">|</span>
+          <a href="https://deltalinelab.com/methodology/">Methodology</a>
+          <span class="foot-sep" aria-hidden="true">|</span>
+          <a href="https://deltalinelab.com/terms/">Terms</a>
+          <span class="foot-sep" aria-hidden="true">|</span>
+          <a href="https://deltalinelab.com/privacy/">Privacy</a>
+          <span class="foot-sep" aria-hidden="true">|</span>
+          <a href="https://deltalinelab.com/responsible-gambling/">Responsible Gambling</a>
+        </nav>
       </footer>
-      <a class="cta" href="https://deltalinelab.com"
-        >NHL board is free during Beta. Main NBA Market Board &amp; Player Props
-        <b>→ deltalinelab.com</b></a
-      >
     </main>
-    <dialog id="modal">
-      <div class="bar">
-        <b>Share Results</b><button id="close">Close</button>
+
+    <dialog id="modal" closedby="any" aria-labelledby="shareModalTitle">
+      <div class="dlg-head">
+        <h1 id="shareModalTitle">Share Results Card</h1>
+        <button type="button" id="close" class="dlg-close">Close</button>
       </div>
-      <canvas id="canvas"></canvas>
-      <div class="actions">
-        <button id="png">Download PNG</button
-        ><button id="copy">Copy Reddit</button>
+      <div class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+      </div>
+      <div class="actions dlg-actions">
+        <button type="button" id="png" class="btn-primary">Download PNG</button>
+        <button type="button" id="copy" class="btn-secondary">Copy Reddit</button>
       </div>
     </dialog>
-    <dialog id="diag">
-      <div class="bar">
-        <b>Feed diagnostics</b><button id="dismiss">Close</button>
+
+    <dialog id="diag" closedby="any" aria-labelledby="diagTitle">
+      <div class="dlg-head">
+        <h1 id="diagTitle">Feed Diagnostics</h1>
+        <button type="button" id="dismiss" class="dlg-close">Close</button>
       </div>
-      <div id="monitor"></div>
+      <div id="monitor" class="diag-body"></div>
     </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
     <script src="board.js"></script>
   </body>
 </html>
