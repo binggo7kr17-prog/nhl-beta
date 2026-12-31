@@ -916,13 +916,65 @@ function buildReceipt(targetDay, xs) {
 }
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
+}
+
+function drawFlaskLogo(targetCtx, dx, dy, sz) {
+  const oc = document.createElement("canvas");
+  oc.width = 128;
+  oc.height = 128;
+  const octx = oc.getContext("2d");
+  if (!octx) return;
+  octx.scale(2, 2);
+  octx.strokeStyle = "#F7FAFF";
+  octx.lineWidth = 5.2;
+  octx.lineCap = "round";
+  octx.beginPath();
+  octx.moveTo(21.2, 8.4);
+  octx.lineTo(42.8, 8.4);
+  octx.stroke();
+  octx.lineCap = "butt";
+  octx.lineJoin = "round";
+  octx.beginPath();
+  octx.moveTo(25.6, 9.5);
+  octx.lineTo(25.6, 20.5);
+  octx.lineTo(7.4, 51.6);
+  octx.quadraticCurveTo(6.2, 55.2, 9.5, 55.2);
+  octx.lineTo(54.5, 55.2);
+  octx.quadraticCurveTo(57.8, 55.2, 56.6, 51.6);
+  octx.lineTo(38.4, 20.5);
+  octx.lineTo(38.4, 9.5);
+  octx.stroke();
+  octx.globalCompositeOperation = "destination-out";
+  octx.strokeStyle = "#000000";
+  octx.lineWidth = 10.2;
+  octx.lineCap = "square";
+  octx.lineJoin = "miter";
+  octx.beginPath();
+  octx.moveTo(16.8, 56.4);
+  octx.lineTo(30.6, 37.2);
+  octx.lineTo(36.8, 42.8);
+  octx.lineTo(54.6, 19.2);
+  octx.stroke();
+  octx.globalCompositeOperation = "source-over";
+  octx.strokeStyle = "#12C993";
+  octx.lineWidth = 5.2;
+  octx.lineCap = "butt";
+  octx.lineJoin = "miter";
+  octx.beginPath();
+  octx.moveTo(16.8, 56.4);
+  octx.lineTo(30.6, 37.2);
+  octx.lineTo(36.8, 42.8);
+  octx.lineTo(54.6, 19.2);
+  octx.stroke();
+  targetCtx.drawImage(oc, dx, dy, sz, sz);
 }
 
 function openShare(targetDay, xs) {
@@ -932,45 +984,71 @@ function openShare(targetDay, xs) {
 
   const W = 1040;
   const rowH = 74;
-  const H = 290 + xs.length * rowH + 64;
+  const H = 306 + xs.length * rowH + 68;
   canvas.width = W;
   canvas.height = H;
 
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#0b1324");
-  bg.addColorStop(0.55, "#070c16");
+  // Clean dark surface matching DeltaLine receipt aesthetic (#0c1322 -> #060911)
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0c1322");
+  bg.addColorStop(0.55, "#080d18");
   bg.addColorStop(1, "#060911");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  const bar = ctx.createLinearGradient(0, 0, W, 0);
-  bar.addColorStop(0, "#22d3ee");
-  bar.addColorStop(0.6, "#10b981");
-  bar.addColorStop(1, "#22d3ee");
-  ctx.fillStyle = bar;
-  ctx.fillRect(0, 0, W, 5);
+  // Subtle NHL cyan top ambient glow (no diagonal ribbons or heavy overlays)
+  const topGlow = ctx.createRadialGradient(W * 0.5, 16, 20, W * 0.5, 16, 460);
+  topGlow.addColorStop(0, "rgba(34, 211, 238, 0.09)");
+  topGlow.addColorStop(1, "rgba(6, 9, 17, 0)");
+  ctx.fillStyle = topGlow;
+  ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "800 28px Inter, -apple-system, sans-serif";
-  ctx.fillText("DELTALINE", 44, 62);
-  const dlW = ctx.measureText("DELTALINE").width;
-  ctx.fillStyle = "#10b981";
-  ctx.font = "800 22px Inter, -apple-system, sans-serif";
-  ctx.fillText("LAB", 44 + dlW + 10, 62);
-
-  drawRoundedRect(ctx, W - 210, 34, 166, 36, 999);
-  ctx.fillStyle = "rgba(34, 211, 238, 0.14)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
+  // Outer card frame (#293041)
+  drawRoundedRect(ctx, 16, 16, W - 32, H - 32, 20);
+  ctx.strokeStyle = "#293041";
   ctx.lineWidth = 1.5;
   ctx.stroke();
+
+  // Subtle NHL cyan top accent highlight inside frame edge
+  const accentBar = ctx.createLinearGradient(56, 0, W - 56, 0);
+  accentBar.addColorStop(0, "rgba(34, 211, 238, 0)");
+  accentBar.addColorStop(0.25, "rgba(34, 211, 238, 0.65)");
+  accentBar.addColorStop(0.5, "#22D3EE");
+  accentBar.addColorStop(0.75, "rgba(34, 211, 238, 0.65)");
+  accentBar.addColorStop(1, "rgba(34, 211, 238, 0)");
+  ctx.beginPath();
+  ctx.moveTo(56, 17);
+  ctx.lineTo(W - 56, 17);
+  ctx.strokeStyle = accentBar;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Header brand: Flask icon + DELTALINE LAB
+  drawFlaskLogo(ctx, 44, 38, 36);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "900 26px Inter, -apple-system, sans-serif";
+  ctx.fillText("DELTALINE", 92, 65);
+  const dlW = ctx.measureText("DELTALINE ").width;
+  ctx.fillStyle = "#12C993";
+  ctx.font = "900 26px Inter, -apple-system, sans-serif";
+  ctx.fillText("LAB", 92 + dlW, 65);
+
+  // Right badge pill (properly clamped pill radius)
+  drawRoundedRect(ctx, W - 220, 38, 176, 36, 18);
+  ctx.fillStyle = "rgba(12, 19, 34, 0.92)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(34, 211, 238, 0.42)";
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
   ctx.fillStyle = "#67e8f9";
-  ctx.font = "800 14px Inter, -apple-system, sans-serif";
-  ctx.fillText("NHL BETA · RECAP", W - 191, 57);
+  ctx.font = "800 13.5px Inter, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("NHL BETA · RECAP", W - 132, 60.5);
+  ctx.textAlign = "left";
 
   ctx.fillStyle = "#8b9bb4";
-  ctx.font = "700 15px Inter, -apple-system, sans-serif";
-  ctx.fillText(dateText(targetDay) + " · PINNACLE PRE-GAME LEDGER", 44, 96);
+  ctx.font = "700 14.5px Inter, -apple-system, sans-serif";
+  ctx.fillText(dateText(targetDay) + " · PINNACLE PRE-GAME LEDGER", 44, 106);
 
   const boxW = (W - 88 - 36) / 4;
   const kpiData = [
@@ -982,43 +1060,50 @@ function openShare(targetDay, xs) {
 
   kpiData.forEach(([lbl, val, col], i) => {
     const bx = 44 + i * (boxW + 12);
-    drawRoundedRect(ctx, bx, 120, boxW, 86, 14);
-    ctx.fillStyle = "#0c1426";
+    drawRoundedRect(ctx, bx, 128, boxW, 86, 14);
+    ctx.fillStyle = "rgba(12, 19, 34, 0.86)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#293041";
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
     ctx.fillStyle = "#8b9bb4";
     ctx.font = "700 12px Inter, -apple-system, sans-serif";
-    ctx.fillText(lbl, bx + 16, 148);
+    ctx.fillText(lbl, bx + 18, 155);
     ctx.fillStyle = col;
     ctx.font = "800 28px Inter, -apple-system, sans-serif";
-    ctx.fillText(val, bx + 16, 188);
+    ctx.fillText(val, bx + 18, 195);
   });
 
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+  // Dashed receipt perforation divider
+  ctx.save();
+  ctx.setLineDash([6, 6]);
   ctx.beginPath();
-  ctx.moveTo(44, 232);
-  ctx.lineTo(W - 44, 232);
+  ctx.moveTo(44, 238);
+  ctx.lineTo(W - 44, 238);
+  ctx.strokeStyle = "#293041";
+  ctx.lineWidth = 1.2;
   ctx.stroke();
+  ctx.restore();
 
   xs.forEach((x, idx) => {
-    const y = 250 + idx * rowH;
+    const y = 258 + idx * rowH;
     const isWin = x.status === "WON";
     const isLoss = x.status === "LOST";
     const accent = isWin ? "#34d399" : isLoss ? "#fb7185" : "#94a3b8";
 
     drawRoundedRect(ctx, 44, y, W - 88, 60, 10);
-    ctx.fillStyle = "#0c1220";
+    ctx.fillStyle = "rgba(12, 19, 34, 0.78)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.strokeStyle = "#293041";
+    ctx.lineWidth = 1;
     ctx.stroke();
 
+    drawRoundedRect(ctx, 44, y, 4, 60, 2);
     ctx.fillStyle = accent;
-    ctx.fillRect(44, y, 4, 60);
+    ctx.fill();
 
-    drawRoundedRect(ctx, 60, y + 16, 68, 28, 999);
+    drawRoundedRect(ctx, 60, y + 16, 68, 28, 14);
     ctx.fillStyle = isWin
       ? "rgba(16, 185, 129, 0.2)"
       : isLoss
@@ -1027,7 +1112,9 @@ function openShare(targetDay, xs) {
     ctx.fill();
     ctx.fillStyle = accent;
     ctx.font = "800 12px Inter, -apple-system, sans-serif";
-    ctx.fillText(x.status, 75, y + 34);
+    ctx.textAlign = "center";
+    ctx.fillText(x.status, 94, y + 34.5);
+    ctx.textAlign = "left";
 
     ctx.fillStyle = "#f8fafc";
     ctx.font = "800 18px Inter, -apple-system, sans-serif";
@@ -1046,13 +1133,26 @@ function openShare(targetDay, xs) {
     ctx.textAlign = "left";
   });
 
-  ctx.fillStyle = "#64748b";
-  ctx.font = "700 13px Inter, -apple-system, sans-serif";
+  // Footer divider + metadata
+  ctx.beginPath();
+  ctx.moveTo(44, H - 62);
+  ctx.lineTo(W - 44, H - 62);
+  ctx.strokeStyle = "#293041";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = "#8b9bb4";
+  ctx.font = "700 12.5px Inter, -apple-system, sans-serif";
   ctx.fillText(
-    "DELTALINELAB.COM  ·  TIMESTAMPED PRE-GAME  ·  FLAT 1U  ·  NOT A SPORTSBOOK",
+    "✓ TIMESTAMPED PRE-GAME  ·  FLAT 1U  ·  NOT A SPORTSBOOK",
     44,
-    H - 24,
+    H - 34,
   );
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "900 14px Inter, -apple-system, sans-serif";
+  ctx.fillText("deltalinelab.com", W - 44, H - 34);
+  ctx.textAlign = "left";
 
   $("copy").textContent = "Copy Reddit";
   $("modal").showModal();
