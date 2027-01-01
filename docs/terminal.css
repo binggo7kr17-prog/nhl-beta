@@ -517,11 +517,32 @@ button:disabled {
 }
 
 .kpi .l {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 20px;
   font-size: 11px;
   color: var(--muted);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+}
+
+.sample-badge,
+.clv-coverage {
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+.sample-badge {
+  padding: 2px 7px;
+  border: 1px solid rgba(52, 211, 153, .25);
+  border-radius: 999px;
+  background: rgba(52, 211, 153, .1);
+  color: var(--green);
+  font-size: 10px;
 }
 
 .kpi .v {
@@ -1010,6 +1031,20 @@ button:disabled {
   text-transform: uppercase;
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.pick-card .team-line {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.pick-card .goalie-name {
+  flex-basis: 110px;
+}
+
+.pick-card .g-badge {
+  max-width: 100%;
+  white-space: normal;
 }
 
 .g-badge.is-conf {

@@ -174,7 +174,7 @@ function stats(xs) {
   const graded = w + l + p;
   const decided = w + l;
   const u = valid.reduce((a, x) => a + (Number(x.units) || 0), 0);
-  const c = valid.filter((x) => x.clv != null);
+  const c = valid.filter((x) => Number.isFinite(x.clv));
   const roiVal = graded ? (100 * u) / graded : null;
   const clvVal = c.length ? c.reduce((a, x) => a + x.clv, 0) / c.length : null;
   const wrTxt = decided ? ((100 * w) / decided).toFixed(1) + "%" : "—";
@@ -187,6 +187,7 @@ function stats(xs) {
     roiVal,
     unitsVal: u,
     clvVal,
+    tracked: c.length,
     graded,
   };
 }
@@ -203,7 +204,10 @@ function goalieRow(g, k, full = false) {
   const info = g.goalies?.[k];
   const [badgeText, badgeCls] = goalieTag(info?.status);
   const isHome = k === "home";
-  const tsMeta = full && info?.ts ? " · " + clock(info.ts) : "";
+  const showDate = full && ["WON", "LOST", "PUSH", "VOID"].includes(g.status);
+  const tsMeta = full && info?.ts && Number.isFinite(Date.parse(info.ts))
+    ? " · " + (showDate ? when(info.ts, { month: "short", day: "numeric" }) + " · " : "") + clock(info.ts)
+    : "";
   return (
     '<div class="team-line">' +
     '<span class="team-abbr ' +
@@ -621,6 +625,7 @@ function render() {
   const kpis = [
     {
       lbl: "Record",
+      badge: "Early Sample",
       val: overall.wlp,
       sub: overall.graded + " Settled · Win Rate " + overall.winRate,
       cls: "",
@@ -645,6 +650,7 @@ function render() {
     },
     {
       lbl: "Average CLV",
+      note: overall.tracked + "/" + overall.graded + " tracked",
       val: overall.clv,
       sub: "vs Pinnacle Closing Lines",
       cls: color(overall.clvVal),
@@ -660,7 +666,9 @@ function render() {
         k.cardCls +
         '">' +
         '<div class="l">' +
-        k.lbl +
+        esc(k.lbl) +
+        (k.badge ? '<span class="sample-badge">' + esc(k.badge) + "</span>" : "") +
+        (k.note ? '<span class="clv-coverage">' + esc(k.note) + "</span>" : "") +
         "</div>" +
         '<div class="v"><b class="' +
         k.cls +
