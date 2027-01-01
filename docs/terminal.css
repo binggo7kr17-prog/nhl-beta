@@ -1785,6 +1785,10 @@ dialog {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
+dialog#modal {
+  width: min(94vw, 820px);
+}
+
 dialog:modal {
   overscroll-behavior: contain;
 }
